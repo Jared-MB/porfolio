@@ -13,8 +13,8 @@
     "diagrams": "for d in src/app/dayos/diagrams/*.mmd; do npx -y @mermaid-js/mermaid-cli@11 -i \"$d\" -o \"public/dayos/$(basename \"$d\" .mmd).svg\" -b transparent; done"
   },
   "dependencies": {
-    "@dayos/core": "0.2.2",
-    "@dayos/next": "0.2.2",
+    "@dayos/core": "0.2.3",
+    "@dayos/next": "0.2.3",
     "clsx": "2.1.1",
     "lucide-react": "1.25.0",
     "next": "16.2.12",
