@@ -3,7 +3,7 @@
 import { DesktopApp } from "@dayos/core";
 import { useWindowRoute } from "@dayos/next";
 import { FileArchive, Square, X } from "lucide-react";
-import { ROUTES } from "@/lib/routes";
+import { useLocale, useRoute } from "@/i18n/locale-context";
 import { DesktopIcon, DesktopIconText } from "./ui/desktop";
 import {
   Window,
@@ -15,11 +15,11 @@ import {
   WindowName,
 } from "./ui/window";
 
-const HREF = ROUTES.dayos;
-
 export function Dayos() {
+  const href = useRoute("dayos");
+
   return (
-    <DesktopApp id={HREF}>
+    <DesktopApp id={href}>
       <DayosShell />
     </DesktopApp>
   );
@@ -27,12 +27,13 @@ export function Dayos() {
 
 function DayosShell() {
   const content = useWindowRoute();
+  const { chrome } = useLocale();
 
   return (
     <>
       <DesktopIcon>
         <FileArchive className="size-12" />
-        <DesktopIconText>DayOS</DesktopIconText>
+        <DesktopIconText>{chrome.dayos}</DesktopIconText>
       </DesktopIcon>
       <Window
         defaultSize={{
@@ -41,7 +42,7 @@ function DayosShell() {
         }}
       >
         <WindowHeader>
-          <WindowName>DayOS</WindowName>
+          <WindowName>{chrome.dayos}</WindowName>
           <WindowActions>
             <WindowExpand>
               <Square className="size-4" />

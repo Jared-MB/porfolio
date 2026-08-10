@@ -4,7 +4,7 @@ import { DesktopApp } from "@dayos/core";
 import { useWindowRoute } from "@dayos/next";
 import { Square, X } from "lucide-react";
 import Image from "next/image";
-import { ROUTES } from "@/lib/routes";
+import { useLocale, useRoute } from "@/i18n/locale-context";
 import { DesktopIcon, DesktopIconText } from "./ui/desktop";
 import {
   Window,
@@ -16,11 +16,11 @@ import {
   WindowName,
 } from "./ui/window";
 
-const HREF = ROUTES.gst;
-
 export function GST() {
+  const href = useRoute("gst");
+
   return (
-    <DesktopApp id={HREF}>
+    <DesktopApp id={href}>
       <GSTShell />
     </DesktopApp>
   );
@@ -28,22 +28,23 @@ export function GST() {
 
 function GSTShell() {
   const content = useWindowRoute();
+  const { chrome } = useLocale();
 
   return (
     <>
       <DesktopIcon>
         <Image
           src="/gst.avif"
-          alt="GST"
+          alt={chrome.gstLogo}
           className="size-12 object-contain"
           width={48}
           height={48}
         />
-        <DesktopIconText>Transportes Bonampak</DesktopIconText>
+        <DesktopIconText>{chrome.gst}</DesktopIconText>
       </DesktopIcon>
       <Window>
         <WindowHeader>
-          <WindowName>Transportes Bonampak</WindowName>
+          <WindowName>{chrome.gst}</WindowName>
           <WindowActions>
             <WindowExpand>
               <Square className="size-4" />

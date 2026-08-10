@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { localeFrom } from "@/i18n/params";
+import { routes } from "@/lib/routes";
 
 export const metadata: Metadata = {
   title: "OpenJS Chat | Jared Muñoz",
@@ -69,7 +71,15 @@ function P({ children }: { children: React.ReactNode }) {
   return <p className="max-w-prose text-foreground/80">{children}</p>;
 }
 
-export default function OpenJSChatPage() {
+export default async function OpenJSChatPage({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}) {
+  const locale = await localeFrom(params);
+  // Enlace interno: sin prefijo saltaría a la versión en inglés de Kristall.
+  const kristall = routes(locale).kristall;
+
   return (
     <article className="mx-auto flex max-w-2xl flex-col gap-8 p-6 text-foreground">
       <header className="flex flex-col gap-2">
@@ -207,7 +217,7 @@ export default function OpenJSChatPage() {
           never into anything JavaScript can read, and every server-side request
           goes through{" "}
           <Link
-            href="/kristall"
+            href={kristall}
             className="underline underline-offset-2 hover:text-foreground"
           >
             Kristall

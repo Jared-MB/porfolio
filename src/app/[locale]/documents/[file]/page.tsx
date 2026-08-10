@@ -2,7 +2,7 @@ import Image from "next/image";
 
 export default async function FilePage({
   params,
-}: PageProps<"/documents/[file]">) {
+}: PageProps<"/[locale]/documents/[file]">) {
   const { file } = await params;
 
   return (

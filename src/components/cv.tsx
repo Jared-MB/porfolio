@@ -3,7 +3,7 @@
 import { DesktopApp } from "@dayos/core";
 import { useWindowRoute } from "@dayos/next";
 import { FileText, Square, X } from "lucide-react";
-import { ROUTES } from "@/lib/routes";
+import { useLocale, useRoute } from "@/i18n/locale-context";
 import { DesktopIcon, DesktopIconText } from "./ui/desktop";
 
 import {
@@ -16,11 +16,11 @@ import {
   WindowName,
 } from "./ui/window";
 
-const HREF = ROUTES.cv;
-
 export function CV() {
+  const href = useRoute("cv");
+
   return (
-    <DesktopApp id={HREF}>
+    <DesktopApp id={href}>
       <CVShell />
     </DesktopApp>
   );
@@ -28,16 +28,17 @@ export function CV() {
 
 function CVShell() {
   const content = useWindowRoute();
+  const { chrome } = useLocale();
 
   return (
     <>
       <DesktopIcon>
         <FileText className="size-12" />
-        <DesktopIconText>cv.pdf</DesktopIconText>
+        <DesktopIconText>{chrome.cv}</DesktopIconText>
       </DesktopIcon>
       <Window>
         <WindowHeader>
-          <WindowName>cv.pdf</WindowName>
+          <WindowName>{chrome.cv}</WindowName>
           <WindowActions>
             <WindowExpand>
               <Square className="size-4" />

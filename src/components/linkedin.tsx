@@ -2,7 +2,12 @@ import { DesktopApp } from "@dayos/core";
 import Link from "next/link";
 import { DesktopIcon, DesktopIconText } from "./ui/desktop";
 
-export function Linkedin() {
+/**
+ * El único icono que no es una ventana: no tiene ruta ni id, así que tampoco
+ * necesita el idioma para nada más que su nombre, y ese llega por prop porque
+ * este componente es de servidor.
+ */
+export function Linkedin({ label }: { label: string }) {
   return (
     <DesktopApp>
       <DesktopIcon
@@ -25,7 +30,7 @@ export function Linkedin() {
           xmlSpace="preserve"
           className="size-12"
         >
-          <title>LinkedIn</title>
+          <title>{label}</title>
           <path
             style={{ fill: "currentColor" }}
             d="M347.445,0H34.555C15.471,0,0,15.471,0,34.555v312.889C0,366.529,15.471,382,34.555,382h312.889
@@ -39,7 +44,7 @@ export function Linkedin() {
 	L341.91,330.654L341.91,330.654z"
           />
         </svg>
-        <DesktopIconText>LinkedIn</DesktopIconText>
+        <DesktopIconText>{label}</DesktopIconText>
       </DesktopIcon>
     </DesktopApp>
   );

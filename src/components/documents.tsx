@@ -3,7 +3,7 @@
 import { DesktopApp } from "@dayos/core";
 import { useDynamicWindows, useWindowRoute } from "@dayos/next";
 import { Folder, Square, X } from "lucide-react";
-import { ROUTES } from "@/lib/routes";
+import { useLocale, useRoute } from "@/i18n/locale-context";
 import { DesktopIcon, DesktopIconText } from "./ui/desktop";
 import {
   Window,
@@ -15,12 +15,12 @@ import {
   WindowName,
 } from "./ui/window";
 
-const HREF = ROUTES.documents;
-
 export function Documents() {
+  const href = useRoute("documents");
+
   return (
     <>
-      <DesktopApp id={HREF}>
+      <DesktopApp id={href}>
         <DocumentsShell />
       </DesktopApp>
       <Files />
@@ -30,16 +30,17 @@ export function Documents() {
 
 function DocumentsShell() {
   const content = useWindowRoute();
+  const { chrome } = useLocale();
 
   return (
     <>
       <DesktopIcon>
         <Folder className="size-12" />
-        <DesktopIconText>My Documents</DesktopIconText>
+        <DesktopIconText>{chrome.documents}</DesktopIconText>
       </DesktopIcon>
       <Window>
         <WindowHeader>
-          <WindowName>My documents</WindowName>
+          <WindowName>{chrome.documentsWindow}</WindowName>
           <WindowActions>
             <WindowExpand>
               <Square className="size-4" />
@@ -56,7 +57,10 @@ function DocumentsShell() {
 }
 
 function Files() {
-  const windows = useDynamicWindows(ROUTES.file);
+  // El patrón también lleva prefijo, o en español no habría ventana por
+  // documento: la que abre `/es/documents/violin.avif` es esta misma.
+  const pattern = useRoute("file");
+  const windows = useDynamicWindows(pattern);
 
   return windows.map(({ href, params }) => (
     <DesktopApp id={href} key={href}>

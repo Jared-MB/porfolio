@@ -3,7 +3,7 @@
 import { DesktopApp } from "@dayos/core";
 import { useWindowRoute } from "@dayos/next";
 import { FileArchive, Square, X } from "lucide-react";
-import { ROUTES } from "@/lib/routes";
+import { useLocale, useRoute } from "@/i18n/locale-context";
 import { DesktopIcon, DesktopIconText } from "./ui/desktop";
 import {
   Window,
@@ -15,11 +15,11 @@ import {
   WindowName,
 } from "./ui/window";
 
-const HREF = ROUTES.sfb;
-
 export function SuspenseFallbackDebugger() {
+  const href = useRoute("sfb");
+
   return (
-    <DesktopApp id={HREF}>
+    <DesktopApp id={href}>
       <SuspenseFallbackDebuggerShell />
     </DesktopApp>
   );
@@ -27,16 +27,17 @@ export function SuspenseFallbackDebugger() {
 
 function SuspenseFallbackDebuggerShell() {
   const content = useWindowRoute();
+  const { chrome } = useLocale();
 
   return (
     <>
       <DesktopIcon>
         <FileArchive className="size-12" />
-        <DesktopIconText>Suspense Fallback Debugger</DesktopIconText>
+        <DesktopIconText>{chrome.sfb}</DesktopIconText>
       </DesktopIcon>
       <Window>
         <WindowHeader>
-          <WindowName>Suspense Fallback Debugger</WindowName>
+          <WindowName>{chrome.sfb}</WindowName>
           <WindowActions>
             <WindowExpand>
               <Square className="size-4" />

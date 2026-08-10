@@ -4,7 +4,7 @@ import { DesktopApp } from "@dayos/core";
 import { useWindowRoute } from "@dayos/next";
 import { Square, X } from "lucide-react";
 import Image from "next/image";
-import { ROUTES } from "@/lib/routes";
+import { useLocale, useRoute } from "@/i18n/locale-context";
 import { DesktopIcon, DesktopIconText } from "./ui/desktop";
 import {
   Window,
@@ -16,11 +16,11 @@ import {
   WindowName,
 } from "./ui/window";
 
-const HREF = ROUTES.kristall;
-
 export function Kristall() {
+  const href = useRoute("kristall");
+
   return (
-    <DesktopApp id={HREF}>
+    <DesktopApp id={href}>
       <KristallShell />
     </DesktopApp>
   );
@@ -28,22 +28,23 @@ export function Kristall() {
 
 function KristallShell() {
   const content = useWindowRoute();
+  const { chrome } = useLocale();
 
   return (
     <>
       <DesktopIcon>
         <Image
           src="/kristall.webp"
-          alt="Kristall Logo"
+          alt={chrome.kristallLogo}
           className="size-12"
           width={48}
           height={48}
         />
-        <DesktopIconText>Kristall</DesktopIconText>
+        <DesktopIconText>{chrome.kristall}</DesktopIconText>
       </DesktopIcon>
       <Window>
         <WindowHeader>
-          <WindowName>Kristall</WindowName>
+          <WindowName>{chrome.kristall}</WindowName>
           <WindowActions>
             <WindowExpand>
               <Square className="size-4" />

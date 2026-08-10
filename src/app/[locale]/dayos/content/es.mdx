@@ -1,0 +1,216 @@
+export const meta = {
+  title: "DayOS | Jared Muñoz",
+  description:
+    "DayOS, un escritorio con ventanas arrastrables para React: el comportamiento y nada del aspecto, más un adaptador de Next que le da a cada ventana su propia URL.",
+};
+
+export const sections = [
+  { id: "where-it-came-from", title: "De dónde salió" },
+  { id: "the-idea", title: "La idea" },
+  { id: "packages", title: "Paquetes" },
+  { id: "usage", title: "Uso" },
+  { id: "server-render", title: "La ventana que existe antes que React" },
+  { id: "one-url", title: "Una ventana, una URL" },
+  { id: "in-use", title: "Lo que solo aparece con el uso" },
+  { id: "status", title: "Estado" },
+];
+
+<Intro>
+
+# DayOS
+
+Un escritorio con ventanas arrastrables para React: iconos, ventanas que se
+mueven, se redimensionan y se maximizan, y una pila de foco. No trae estilos
+propios y no sabe nada de rutas.
+
+<Note>Este escritorio es DayOS. Cada icono de ahí afuera es un `DesktopApp`, y este artículo es la ventana en la que lo estás leyendo.</Note>
+
+</Intro>
+
+<Section id="where-it-came-from">
+
+Empezó como envidia. La [landing de PostHog](https://posthog.com) trata su
+sitio como un sistema operativo — abrís cosas, caen en ventanas, las movés de
+lugar — y es de las pocas piezas de marketing de producto con las que da gusto
+jugar. Quise saber si podía construir eso, así que lo intenté.
+
+<Screenshot
+  src="/dayos/posthog.avif"
+  alt="Landing de Posthog"
+  width={640}
+  height={360}
+/>
+
+Lo que encontré es que la parte divertida es también la parte chica. Hacer que
+una caja se arrastre lleva una tarde; hacer que el escritorio sobreviva a un
+render en el servidor, a un viewport redimensionado, a un iframe, a una ventana
+maximizada que se arrastra y a una URL que se pueda compartir se llevó todo el
+resto. En algún punto dejó de ser una landing y se convirtió en una librería —
+así que la separé, la dejé sin estilos propios y la publiqué. Este portafolio es
+su primer usuario de verdad.
+
+</Section>
+
+<Section id="the-idea">
+
+Un escritorio con ventanas en la web suele ser una de dos cosas: un juguete
+encerrado en un tema que no se puede cambiar, o un gestor de ventanas soldado a
+la única app que lo usa. DayOS va por la tercera opción — el comportamiento y
+nada del aspecto. Es dueño de qué ventanas están abiertas, cuál está adelante y
+dónde queda cada una. El cromo, los iconos y el fondo son markup que escribís
+vos.
+
+El único CSS que pone es el CSS que si no rompería. El escritorio es `relative`
++ `overflow: hidden`, porque las ventanas se posicionan y se recortan contra él.
+La ventana es una columna flex, y su panel de contenido es `flex: 1` con
+`min-height: 0` para que scrollee el cuerpo y no la ventana entera. Todo lo
+demás entra por `className`, por `style` o por una prop `render` que cambia el
+elemento que emite un componente sin tocarle el comportamiento. Tus handlers
+corren antes que los de la casa y pueden cancelarlos con `preventDefault()`, así
+que un icono puede ser un enlace que navega en vez de uno que abre.
+
+<Diagram
+  id="composition"
+  alt="Un DesktopIcon llama a open(id) en el Desktop, que es dueño de openWindows — un array de ids cuya última entrada es la ventana de adelante. El Desktop decide si una Window se monta, según si el array incluye su id, y su z-index, a partir del índice. La Window contiene un WindowHeader, que es el asa del arrastre, y un WindowContent, que scrollea."
+  caption="Quién es dueño de qué. El escritorio tiene el estado; un id ata un icono a una ventana; la ventana se portaliza dentro del nodo del escritorio en cuanto hay uno."
+/>
+
+</Section>
+
+<Section id="packages">
+
+<Packages>
+  <Package name="@dayos/core">El escritorio, los iconos y las ventanas. React y nada más: sin dependencia de Next ni de ningún router.</Package>
+  <Package name="@dayos/next">Ata cada ventana a una ruta de Next, así la URL dice qué ventana está abierta — y así el render del servidor ya la tiene abierta.</Package>
+</Packages>
+
+El core se sostiene solo y no le falta nada: sin el adaptador el escritorio
+funciona igual, en una sola página y sin URLs. Hay una suite de tests cuyo único
+trabajo es que eso siga siendo cierto y no se rompa por descuido.
+
+</Section>
+
+<Section id="usage">
+
+```tsx
+<Desktop className="h-dvh">
+  <DesktopApp id="notes">
+    <DesktopIcon>Notes</DesktopIcon>
+    <Window>
+      <WindowHeader>
+        <WindowName>Notes</WindowName>
+      </WindowHeader>
+      <WindowContent>Hello</WindowContent>
+    </Window>
+  </DesktopApp>
+</Desktop>
+```
+
+El doble click abre la ventana. Arrastrá el encabezado para moverla, los bordes
+para redimensionarla.
+
+</Section>
+
+<Section id="server-render">
+
+El problema interesante nunca fue el arrastre. Es que un escritorio cuyas
+ventanas se abren en el cliente renderiza, en el servidor, como una pantalla
+vacía. El contenido de la página llega, no encuentra ventana donde vivir y se
+tira a la basura. Lo que se manda es un parpadeo de nada seguido de una ventana
+que aparece de golpe.
+
+`@dayos/next` existe para esa única frase. El provider recibe todas las rutas de
+entrada y siembra la ventana abierta durante el render, a partir del pathname —
+no desde un efecto. En el servidor ese pathname ya se conoce, así que la ventana
+que corresponde nace abierta y el contenido de la página cae adentro en el HTML.
+Indexable, y sin un escritorio vacío antes.
+
+Una ventana que se abre antes de que haya un escritorio para medir renderiza en
+el lugar, sin la librería de arrastre, y saca su geometría del CSS —
+`calc(50% - …)` en vez de píxeles calculados, porque el servidor no tiene
+viewport. Está elegida para caer exactamente donde el marco de verdad la va a
+poner al montarse. Equivocarse ahí se ve: una versión anterior dibujaba la
+ventana del servidor en la esquina y saltaba al hidratar. Así que la matemática
+de la posición vive en una sola función pura y un test compara las dos versiones
+de ella.
+
+<Diagram
+  id="server-render"
+  alt="Una petición a /dayos llega al render del servidor, donde usePathname ya dice /dayos, así que openWindows se siembra durante el render y no en un efecto y la ventana nace abierta. La ventana renderiza como StaticWindowFrame — sin librería de arrastre, con la geometría en CSS — y el servidor devuelve HTML con la ventana abierta y la página ya adentro, que el navegador pinta antes de que corra React. Al hidratar, el escritorio se monta, la ventana se portaliza y react-rnd toma el control en el mismo tamaño y posición, así que nada salta."
+  caption="Una petición, de punta a punta. Todo lo que está arriba de la línea de hidratación ya pasó antes de que corriera nada de JavaScript."
+/>
+
+</Section>
+
+<Section id="one-url">
+
+En el adaptador el `href` de una ventana es su id de `DesktopApp`: una sola
+identidad, declarada una sola vez. Enfocar una ventana reescribe la URL con
+`replace` y no con `push`, porque enfocar no es navegar — si no, el botón de
+atrás recorrería tus cambios de foco en vez de las páginas que visitaste. Cada
+ventana además se acuerda de la última URL completa que tuvo, con query y hash,
+así que volver a ella no le borra los parámetros.
+
+Un segmento escrito `:así` matchea cualquier cosa, y la ventana se identifica
+por la URL que matcheó — así que `/documents/:file` es una sola declaración que
+vale por una ventana por documento. Esas ventanas no se pueden enumerar de
+antemano, así que la app le pregunta al escritorio cuáles están abiertas en vez
+de guardar una segunda copia de ese estado. Un enlace común abre una al lado de
+la lista; entrar directo a la URL la deja en el HTML del servidor.
+
+Las rutas se matchean de a un segmento, primero la más específica: gana la que
+tiene más segmentos, y a la misma profundidad un segmento estático le gana a un
+parámetro. Una ventana es dueña de sus subrutas, que es por lo que `/docs`
+reclama `/docs/api`. La raíz es la excepción — matchea solo consigo misma, o
+toda URL del sitio pertenecería a la ventana de inicio y un 404 dejaría de
+serlo.
+
+<Diagram
+  id="url-sync"
+  alt="Una URL como /documents/violin.avif se resuelve con findRoute, primero la ruta más específica. Después un chequeo: ¿escribió el escritorio esta URL él mismo? Si no, navegó el visitante, así que corre openWindow(href) y actualiza openWindows, la pila de foco. Si sí — la guarda selfNavigatedTo — no hay nada que hacer, porque el estado ya está bien. En el otro sentido, un cambio de ventana de adelante hace que router.replace, nunca push, escriba de vuelta en la URL la última URL completa de esa ventana."
+  caption="La sincronización va en los dos sentidos, así que lo interesante es la guarda: sin ella, escribir la URL reabriría la ventana que escribirla acababa de cerrar."
+/>
+
+</Section>
+
+<Section id="in-use">
+
+Una ventana que pierde el foco debería seguir mostrando su propia página.
+Guardarse el nodo de React no alcanza: lo que entrega el router es un puntero al
+segmento activo, así que volver a renderizarlo pinta la ruta que sea la actual
+ahora y todas las ventanas terminan mostrando lo mismo. El arreglo guarda el
+nodo junto con el contexto de router que estaba puesto mientras era el actual, y
+lo vuelve a proveer, lo que hace que el nodo resuelva de nuevo a su propio
+segmento. Cuesta un import de las tripas de Next — el precio de tener contenido
+por ventana sin rutas paralelas, y un build que se rompe fuerte y no en silencio
+si ese módulo alguna vez se mueve.
+
+Arrastrá una ventana por encima de un iframe y se queda pegada al cursor: el
+iframe se come el `mousemove` y el `mouseup` que el arrastre escucha en el
+document. DayOS no puede arreglar eso desde un estilo inline, porque es una
+regla sobre descendientes, así que marca la interacción con `data-interacting` y
+el selector lo escribe la app. Este escritorio hace exactamente eso.
+
+Arrastrar una ventana maximizada la restaura debajo del cursor, manteniendo el
+puntero sobre el mismo punto proporcional de la barra de título — y el tamaño
+restaurado hay que escribirlo directo en el nodo del DOM, porque la librería de
+arrastre vuelve a leer el elemento apenas retorna el handler y si no calcularía
+sus límites a partir del tamaño maximizado.
+
+Las ventanas son `role="dialog"` pero deliberadamente no modales: conviven
+varias y el resto del escritorio sigue alcanzable, así que anunciarlas como
+modales sería mentir. Los iconos responden a Enter y a Espacio, porque el doble
+click no tiene equivalente de teclado y sin eso un icono es sencillamente
+inalcanzable. Y el botón de maximizar lleva dos nombres accesibles y no uno,
+porque una sola etiqueta solo puede describir la mitad de un toggle.
+
+</Section>
+
+<Section id="status">
+
+Los dos paquetes están en npm en la 0.2.1, con licencia MIT, React 19. A main no
+se pushea directo: cada commit necesita un check verde de CI.
+
+<RepoLink href="https://github.com/Jared-MB/dayos">github.com/Jared-MB/dayos</RepoLink>
+
+</Section>

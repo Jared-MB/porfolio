@@ -3,7 +3,7 @@
 import { DesktopApp } from "@dayos/core";
 import { useWindowRoute } from "@dayos/next";
 import { AppWindow, Square, X } from "lucide-react";
-import { ROUTES } from "@/lib/routes";
+import { useLocale, useRoute } from "@/i18n/locale-context";
 import { DesktopIcon, DesktopIconText } from "./ui/desktop";
 import {
   Window,
@@ -15,11 +15,11 @@ import {
   WindowName,
 } from "./ui/window";
 
-const HREF = ROUTES["open-js-chat"];
-
 export function OpenJSChat() {
+  const href = useRoute("open-js-chat");
+
   return (
-    <DesktopApp id={HREF}>
+    <DesktopApp id={href}>
       <OpenJSChatShell />
     </DesktopApp>
   );
@@ -27,16 +27,17 @@ export function OpenJSChat() {
 
 function OpenJSChatShell() {
   const content = useWindowRoute();
+  const { chrome } = useLocale();
 
   return (
     <>
       <DesktopIcon>
         <AppWindow className="size-12" />
-        <DesktopIconText>OpenJS Chat</DesktopIconText>
+        <DesktopIconText>{chrome.openJsChat}</DesktopIconText>
       </DesktopIcon>
       <Window>
         <WindowHeader>
-          <WindowName>OpenJS Chat</WindowName>
+          <WindowName>{chrome.openJsChat}</WindowName>
           <WindowActions>
             <WindowExpand>
               <Square className="size-4" />

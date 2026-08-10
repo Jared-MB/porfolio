@@ -117,16 +117,22 @@ function scrollToSection(
 }
 
 /** Navegación vertical del artículo. */
-export function TableOfContents({ sections }: { sections: Section[] }) {
+export function TableOfContents({
+  sections,
+  label,
+}: {
+  sections: Section[];
+  label: string;
+}) {
   const active = useActiveSection(sections);
 
   return (
     <nav
-      aria-label="On this page"
+      aria-label={label}
       className="sticky top-0 hidden h-fit w-48 shrink-0 @3xl:block"
     >
       <p className="mb-2 font-semibold text-foreground/50 text-sm uppercase tracking-wide">
-        On this page
+        {label}
       </p>
       <ul className="flex flex-col border-foreground/15 border-l">
         {sections.map(({ id, title }) => (

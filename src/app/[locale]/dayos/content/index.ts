@@ -1,3 +1,5 @@
+import type { Locale } from "@/i18n/config";
+
 /**
  * Un artículo por idioma, elegidos por un mapa estático y no por
  * `` import(`./${locale}.mdx`) ``: con la plantilla el bundler no sabe cuál va
@@ -5,8 +7,7 @@
  */
 const ARTICLES = {
   en: () => import("./en.mdx"),
+  es: () => import("./es.mdx"),
 };
 
-export type ArticleLocale = keyof typeof ARTICLES;
-
-export const getArticle = (locale: ArticleLocale) => ARTICLES[locale]();
+export const getArticle = (locale: Locale) => ARTICLES[locale]();

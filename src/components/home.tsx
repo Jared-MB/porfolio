@@ -3,7 +3,7 @@
 import { DesktopApp } from "@dayos/core";
 import { useWindowRoute } from "@dayos/next";
 import { FileText, Square, X } from "lucide-react";
-import { ROUTES } from "@/lib/routes";
+import { useLocale, useRoute } from "@/i18n/locale-context";
 import { DesktopIcon, DesktopIconText } from "./ui/desktop";
 
 import {
@@ -16,11 +16,11 @@ import {
   WindowName,
 } from "./ui/window";
 
-const HREF = ROUTES.home;
-
 export function Home() {
+  const href = useRoute("home");
+
   return (
-    <DesktopApp id={HREF}>
+    <DesktopApp id={href}>
       <HomeShell />
     </DesktopApp>
   );
@@ -28,12 +28,13 @@ export function Home() {
 
 function HomeShell() {
   const content = useWindowRoute();
+  const { chrome } = useLocale();
 
   return (
     <>
       <DesktopIcon>
         <FileText className="size-12" />
-        <DesktopIconText>about-me.txt</DesktopIconText>
+        <DesktopIconText>{chrome.home}</DesktopIconText>
       </DesktopIcon>
       <Window
         defaultSize={{
@@ -42,7 +43,7 @@ function HomeShell() {
         }}
       >
         <WindowHeader>
-          <WindowName>about-me.txt</WindowName>
+          <WindowName>{chrome.home}</WindowName>
           <WindowActions>
             <WindowExpand>
               <Square className="size-4" />
