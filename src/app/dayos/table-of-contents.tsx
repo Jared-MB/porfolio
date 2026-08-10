@@ -1,7 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { SECTIONS, type SectionId } from "./sections";
+
+/**
+ * El índice llega por prop y no de un módulo: los títulos viven en el `export
+ * sections` del .mdx del artículo, que es también de donde `Section` saca el
+ * suyo, así que navegación y cuerpo no pueden discrepar.
+ */
+type Section = { id: string; title: string };
 
 /**
  * Lo que scrollea no es la página sino el `WindowContent` de la ventana, así
@@ -33,13 +39,13 @@ function scrollParent(node: Element): Element | null {
  * cada fuente, el callback del observer llega después del evento de scroll y
  * pisaría la excepción del final.
  */
-function useActiveSection() {
-  const [active, setActive] = useState<SectionId | null>(null);
+function useActiveSection(sections: Section[]) {
+  const [active, setActive] = useState<string | null>(null);
 
   useEffect(() => {
-    const nodes = SECTIONS.map(({ id }) => document.getElementById(id)).filter(
-      (node) => node !== null,
-    );
+    const nodes = sections
+      .map(({ id }) => document.getElementById(id))
+      .filter((node) => node !== null);
     if (nodes.length === 0) return;
 
     const root = scrollParent(nodes[0]);
@@ -50,10 +56,10 @@ function useActiveSection() {
       const atBottom =
         scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 2;
       if (atBottom) {
-        setActive(SECTIONS[SECTIONS.length - 1].id);
+        setActive(sections[sections.length - 1].id);
         return;
       }
-      const first = SECTIONS.find(({ id }) => visible.has(id));
+      const first = sections.find(({ id }) => visible.has(id));
       if (first) setActive(first.id);
     };
 
@@ -76,7 +82,7 @@ function useActiveSection() {
       observer.disconnect();
       target.removeEventListener("scroll", update);
     };
-  }, []);
+  }, [sections]);
 
   return active;
 }
@@ -95,7 +101,7 @@ function useActiveSection() {
  */
 function scrollToSection(
   event: React.MouseEvent<HTMLAnchorElement>,
-  id: SectionId,
+  id: string,
 ) {
   // Los clicks que abren en otra pestaña o ventana siguen siendo del navegador.
   if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -111,8 +117,8 @@ function scrollToSection(
 }
 
 /** Navegación vertical del artículo. */
-export function TableOfContents() {
-  const active = useActiveSection();
+export function TableOfContents({ sections }: { sections: Section[] }) {
+  const active = useActiveSection(sections);
 
   return (
     <nav
@@ -123,7 +129,7 @@ export function TableOfContents() {
         On this page
       </p>
       <ul className="flex flex-col border-foreground/15 border-l">
-        {SECTIONS.map(({ id, title }) => (
+        {sections.map(({ id, title }) => (
           <li key={id} className="flex">
             <a
               href={`#${id}`}

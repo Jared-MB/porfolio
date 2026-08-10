@@ -1,0 +1,210 @@
+export const meta = {
+  title: "DayOS | Jared Muñoz",
+  description:
+    "DayOS, a desktop with draggable windows for React: the behavior, none of the look, and a Next adapter that gives every window its own URL.",
+};
+
+export const sections = [
+  { id: "where-it-came-from", title: "Where it came from" },
+  { id: "the-idea", title: "The idea" },
+  { id: "packages", title: "Packages" },
+  { id: "usage", title: "Usage" },
+  { id: "server-render", title: "The window that exists before React does" },
+  { id: "one-url", title: "One window, one URL" },
+  { id: "in-use", title: "The parts that only show up in use" },
+  { id: "status", title: "Status" },
+];
+
+<Intro>
+
+# DayOS
+
+A desktop with draggable windows for React: icons, windows you can move, resize
+and maximize, and a focus stack. It ships no styles of its own and knows nothing
+about routes.
+
+<Note>This desktop is DayOS. Every icon out there is a `DesktopApp`, and this article is the window you are reading it in.</Note>
+
+</Intro>
+
+<Section id="where-it-came-from">
+
+It started as envy. [PostHog's landing page](https://posthog.com) treats its
+site like an operating system — you open things, they land in windows, you move
+them around — and it is the rare piece of product marketing that is genuinely
+fun to poke at. I wanted to know whether I could build that, so I tried.
+
+<Screenshot
+  src="/dayos/posthog.avif"
+  alt="Posthog landing page"
+  width={640}
+  height={360}
+/>
+
+What I found is that the fun part is also the small part. Making a box draggable
+takes an afternoon; making the desktop survive a server render, a resized
+viewport, an iframe, a maximized window being dragged, and a URL you can share
+took the rest of it. Somewhere in there it stopped being a landing page and
+turned into a library — so I split it out, gave it no styles of its own, and
+published it. This portfolio is its first real user.
+
+</Section>
+
+<Section id="the-idea">
+
+A windowed desktop on the web is usually one of two things: a toy locked behind
+a theme you cannot change, or a window manager welded to the one app that owns
+it. DayOS goes for the third option — the behavior, none of the look. It owns
+which windows are open, which one is in front, and where each one sits. The
+chrome, the icons and the wallpaper are markup you write.
+
+The only CSS it sets is the CSS that would otherwise break. The desktop is
+`relative` + `overflow: hidden`, because windows position and clip against it.
+The window is a flex column, and its content pane is `flex: 1` with
+`min-height: 0` so the body scrolls instead of the whole window. Everything else
+arrives through `className`, `style`, or a `render` prop that swaps out the
+element a component emits while keeping its behavior. Your handlers run before
+the built-in ones and can cancel them with `preventDefault()`, so an icon can be
+a link that navigates rather than one that opens.
+
+<Diagram
+  id="composition"
+  alt="A DesktopIcon calls open(id) on the Desktop, which owns openWindows — an array of ids whose last entry is the front window. The Desktop decides whether a Window mounts, by whether the array includes its id, and its z-index, from the index. The Window contains a WindowHeader, which is the drag handle, and a WindowContent, which scrolls."
+  caption="Who owns what. The desktop holds the state; an id ties an icon to a window; the window portals into the desktop node once there is one."
+/>
+
+</Section>
+
+<Section id="packages">
+
+<Packages>
+  <Package name="@dayos/core">The desktop, the icons and the windows. React only: no dependency on Next or on any router.</Package>
+  <Package name="@dayos/next">Ties every window to a Next route, so the URL says which window is open — and so the server render already has it open.</Package>
+</Packages>
+
+The core stands on its own and is not missing anything: without the adapter the
+desktop works the same, on a single page and without URLs. There is a test suite
+whose whole job is to keep that true by accident-proofing it.
+
+</Section>
+
+<Section id="usage">
+
+```tsx
+<Desktop className="h-dvh">
+  <DesktopApp id="notes">
+    <DesktopIcon>Notes</DesktopIcon>
+    <Window>
+      <WindowHeader>
+        <WindowName>Notes</WindowName>
+      </WindowHeader>
+      <WindowContent>Hello</WindowContent>
+    </Window>
+  </DesktopApp>
+</Desktop>
+```
+
+Double click opens the window. Drag the header to move it, the edges to resize
+it.
+
+</Section>
+
+<Section id="server-render">
+
+The interesting problem was never dragging. It is that a desktop whose windows
+open on the client renders, on the server, as an empty screen. The page's
+content arrives, finds no window to live in, and gets thrown away. What ships is
+a flash of nothing followed by a window popping in.
+
+`@dayos/next` exists for that one sentence. The provider takes every route up
+front and seeds the open window during render, from the pathname — not from an
+effect. On the server that pathname is already known, so the matching window is
+born open and the page's content lands inside it in the HTML. Indexable, and
+with no empty desktop first.
+
+A window that opens before there is a desktop to measure renders in place,
+without the drag library, and takes its geometry from CSS — `calc(50% - …)`
+instead of computed pixels, because the server has no viewport. It is picked to
+land exactly where the real frame will put it on mount. Getting that wrong is
+visible: an earlier version drew the server window in the corner and it jumped
+on hydration. So the position math lives in one pure function and a test
+compares both versions of it.
+
+<Diagram
+  id="server-render"
+  alt="A request for /dayos reaches the server render, where usePathname already says /dayos, so openWindows is seeded during render rather than in an effect and the window is born open. The window renders as a StaticWindowFrame — no drag library, geometry in CSS — and the server returns HTML with the window open and the page already inside it, which the browser paints before React runs. On hydration the desktop mounts, the window portals in and react-rnd takes over at the same size and position, so nothing jumps."
+  caption="One request, end to end. Everything above the hydrate line already happened before any JavaScript ran."
+/>
+
+</Section>
+
+<Section id="one-url">
+
+In the adapter a window's `href` is its `DesktopApp` id: one identity, declared
+once. Focusing a window rewrites the URL with `replace` and not `push`, because
+focusing is not navigating — otherwise the back button would walk your focus
+changes instead of the pages you visited. Each window also remembers the last
+full URL it had, query and hash included, so returning to it does not wipe its
+params.
+
+A segment written `:like-this` matches anything, and the window is identified by
+the URL it matched — so `/documents/:file` is a single declaration that stands
+for one window per document. Those windows cannot be spelled out in advance, so
+the app asks the desktop which ones are open rather than keeping a second copy
+of that state. An ordinary link opens one beside the list; landing on the URL
+directly puts it in the server HTML.
+
+Routes are matched a segment at a time, most specific first: more segments win,
+and at the same depth a static segment beats a param. A window owns its
+subroutes, which is why `/docs` claims `/docs/api`. The root is the exception —
+it matches only itself, or every URL on the site would belong to the home window
+and a 404 would stop being one.
+
+<Diagram
+  id="url-sync"
+  alt="A URL such as /documents/violin.avif is resolved with findRoute, most specific route first. Then a check: did the desktop write this URL itself? If not, the visitor navigated, so openWindow(href) runs and updates openWindows, the focus stack. If it did — the selfNavigatedTo guard — there is nothing to do, because the state is already right. In the other direction, a change of front window makes router.replace, never push, write that window's last full URL back to the URL."
+  caption="The sync runs both ways, so the interesting part is the guard: without it, writing the URL would reopen the window that writing it had just closed."
+/>
+
+</Section>
+
+<Section id="in-use">
+
+A window that loses focus should keep showing its own page. Holding on to the
+React node is not enough: what the router hands over is a pointer to the active
+segment, so re-rendering it paints whatever route is current now and every
+window ends up showing the same thing. The fix stores the node together with the
+router context that was in place while it was current, and re-provides it, which
+makes the node resolve back to its own segment. It costs one import from Next's
+internals — the price of per-window content without parallel routes, and a build
+that breaks loudly rather than silently if that module ever moves.
+
+Drag a window across an iframe and it sticks to the cursor: the iframe swallows
+the `mousemove` and `mouseup` the drag listens for on the document. DayOS cannot
+fix that from an inline style, since it is a rule about descendants, so it marks
+the interaction with `data-interacting` and the app writes the selector. This
+desktop does exactly that.
+
+Dragging a maximized window restores it under the cursor, keeping the pointer
+over the same proportional point of the title bar — and the restored size has to
+be written straight to the DOM node, because the drag library reads the element
+back the instant the handler returns and would otherwise compute its bounds from
+the maximized size.
+
+Windows are `role="dialog"` but deliberately not modal: several coexist and the
+rest of the desktop stays reachable, so announcing them as modal would be a lie.
+Icons respond to Enter and Space, because double click has no keyboard
+equivalent and without it an icon is simply unreachable. And the maximize button
+carries two accessible names rather than one, since a single label can only
+describe half of a toggle.
+
+</Section>
+
+<Section id="status">
+
+Both packages are on npm at 0.2.1, MIT licensed, React 19. Main takes no direct
+pushes: every commit needs a green CI check.
+
+<RepoLink href="https://github.com/Jared-MB/dayos">github.com/Jared-MB/dayos</RepoLink>
+
+</Section>
