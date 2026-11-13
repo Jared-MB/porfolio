@@ -2,7 +2,7 @@
 
 import { useDesktop } from "@dayos/core";
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import useMeasure from "react-use-measure";
 import {
   GENIE_CLOSED_EVENT,
@@ -25,46 +25,63 @@ const GENIE_CLOSE_TIMEOUT_MS = 3000;
  */
 function useDockedWindows(openWindows: string[]) {
   const [closing, setClosing] = useState<string[]>([]);
-  const previous = useRef(openWindows);
-  const timeouts = useRef(new Map<string, ReturnType<typeof setTimeout>>());
+  const [previous, setPrevious] = useState(openWindows);
+
+  // Durante el render y no en un efecto: con un efecto hay un commit en el que
+  // la ventana ya no está abierta ni todavía en `closing`. Si era la última, el
+  // dock queda vacío ese frame, `AnimatePresence` arranca su salida y el dock
+  // vuelve cuando corre el efecto. Se compara por contenido porque
+  // `openWindows` es un array nuevo en cada render.
+  if (previous.join("\n") !== openWindows.join("\n")) {
+    setPrevious(openWindows);
+    const closed = previous.filter((id) => !openWindows.includes(id));
+    // Reabrir una ventana que se está cerrando la saca de `closing`.
+    setClosing((ids) => [
+      ...new Set([...ids.filter((id) => !openWindows.includes(id)), ...closed]),
+    ]);
+  }
+
+  const release = useCallback(
+    (appId: string) => setClosing((ids) => ids.filter((id) => id !== appId)),
+    [],
+  );
 
   useEffect(() => {
-    const pending = timeouts.current;
-    const release = (appId: string) => {
-      clearTimeout(pending.get(appId));
-      pending.delete(appId);
-      setClosing((ids) => ids.filter((id) => id !== appId));
-    };
-
     const onClosed = (event: Event) =>
       release((event as GenieClosedEvent).detail.appId);
     window.addEventListener(GENIE_CLOSED_EVENT, onClosed);
+    return () => window.removeEventListener(GENIE_CLOSED_EVENT, onClosed);
+  }, [release]);
+
+  // Un temporizador por ventana en `closing`, mientras siga ahí.
+  const timeouts = useRef(new Map<string, ReturnType<typeof setTimeout>>());
+  useEffect(() => {
+    const pending = timeouts.current;
+    for (const [appId, timeout] of pending) {
+      if (closing.includes(appId)) continue;
+      clearTimeout(timeout);
+      pending.delete(appId);
+    }
+    for (const appId of closing) {
+      if (pending.has(appId)) continue;
+      pending.set(
+        appId,
+        setTimeout(() => {
+          pending.delete(appId);
+          release(appId);
+        }, GENIE_CLOSE_TIMEOUT_MS),
+      );
+    }
+  }, [closing, release]);
+
+  useEffect(() => {
+    const pending = timeouts.current;
     return () => {
-      window.removeEventListener(GENIE_CLOSED_EVENT, onClosed);
       for (const timeout of pending.values()) clearTimeout(timeout);
       pending.clear();
     };
   }, []);
 
-  useEffect(() => {
-    const closed = previous.current.filter((id) => !openWindows.includes(id));
-    previous.current = openWindows;
-    if (closed.length === 0) return;
-
-    setClosing((ids) => [...new Set([...ids, ...closed])]);
-    for (const appId of closed) {
-      clearTimeout(timeouts.current.get(appId));
-      timeouts.current.set(
-        appId,
-        setTimeout(() => {
-          timeouts.current.delete(appId);
-          setClosing((ids) => ids.filter((id) => id !== appId));
-        }, GENIE_CLOSE_TIMEOUT_MS),
-      );
-    }
-  }, [openWindows]);
-
-  // Reabrir una ventana que se está cerrando la saca de `closing`.
   return [...openWindows, ...closing.filter((id) => !openWindows.includes(id))];
 }
 
