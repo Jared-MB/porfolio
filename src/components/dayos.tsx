@@ -2,7 +2,7 @@
 
 import { DesktopApp } from "@dayos/core";
 import { useWindowRoute } from "@dayos/next";
-import { FileArchive, Square, X } from "lucide-react";
+import { FileArchive, Minus, Square, X } from "lucide-react";
 import { useLocale, useRoute } from "@/i18n/locale-context";
 import { DesktopIcon, DesktopIconText } from "./ui/desktop";
 import {
@@ -12,6 +12,7 @@ import {
   WindowContent,
   WindowExpand,
   WindowHeader,
+  WindowMinimize,
   WindowName,
 } from "./ui/window";
 
@@ -44,6 +45,9 @@ function DayosShell() {
         <WindowHeader>
           <WindowName>{chrome.dayos}</WindowName>
           <WindowActions>
+            <WindowMinimize>
+              <Minus className="size-4" />
+            </WindowMinimize>
             <WindowExpand>
               <Square className="size-4" />
             </WindowExpand>

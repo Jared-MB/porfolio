@@ -1,0 +1,154 @@
+export const meta = {
+  title: "AreWePlaying? | Jared Muñoz",
+  description:
+    "A friendlier front for the ABE league schedule: pick your university once and the page answers the only question you came with, in one word.",
+};
+
+export const sections = [
+  { id: "the-question", title: "The question the page answers first" },
+  { id: "remembering", title: "Remembering a university without an account" },
+  { id: "translating", title: "Translating the API at build time" },
+  { id: "cache", title: "Cache lifetimes" },
+  { id: "week-url", title: "The URL always names a week" },
+  { id: "prefetch", title: "Prefetching on hover" },
+  { id: "teams", title: "Teams" },
+];
+
+<Intro>
+
+# AreWePlaying?
+
+The schedule of the ABE college basketball league, for the people who only ever
+wanted one thing from it: to know whether their university is playing today.
+Open source, non-profit, and not affiliated with the league — it reads public
+endpoints and puts a better interface in front of them.
+
+</Intro>
+
+<Section id="the-question">
+
+The official way to find out was to open a page, find the tournament, find the
+current match day, and read a table until your team appeared in it. Four steps
+to answer a yes-or-no question. So the app answers it first and shows the table
+second: you choose your university once, and if it plays today the header prints
+`YES!!` at the same size as the title, fires confetti, and scrolls the page to
+your match. If it doesn't play, the header prints nothing, which is the answer
+as well.
+
+Everything below that is the schedule you would have gone looking for anyway:
+match days, teams, venues, scores, and your team's card outlined so you can pick
+it out without reading the rest.
+
+</Section>
+
+<Section id="remembering">
+
+Personalizing a page usually means an account, and an account for a basketball
+schedule is an absurd price. The selected university lives in a Zustand store
+persisted to `localStorage` under `are-we-playing:university` — no login, no
+session, no server that knows who you are. Come back next week and the app
+already knows which team you meant.
+
+The confetti gets the same treatment, and it is the more interesting half. A
+celebration that replays on every re-render stops being a celebration, so a
+persisted flag records that it already fired. Changing university resets the
+flag, since the new team is a question that hasn't been answered yet. The call
+also passes `disableForReducedMotion`, so the answer still arrives for anyone
+who would rather not have it animated.
+
+</Section>
+
+<Section id="translating">
+
+The upstream endpoints answer with JSON that contains JSON: a `data` field
+holding a stringified array, with Spanish PascalCase keys and numbers shipped as
+strings. Consuming that shape directly would spread it through every component
+that ever renders a match.
+
+Instead, scripts fetch it, parse both layers, and rename every field into a
+typed shape the app actually wants:
+
+<Fields>
+  <Field from="PartidoID" to="matchId" />
+  <Field from="EquipoLocal" to="localTeam" />
+  <Field from="EquipoVisita" to="visitingTeam" />
+  <Field from="SedeNombre" to="location" />
+  <Field from="EnVivo" to="live" />
+</Fields>
+
+The result is written to JSON files in the repository, and the app reads those
+from disk. That decision buys three things at once: the site cannot be taken
+down by a third party having a bad day, no visitor's request ever waits on
+someone else's server, and the shape of the data is fixed by a script I control
+rather than by an endpoint that can change without telling me. What it costs is
+freshness — refreshing the schedule is a script run and a deploy — and for a
+league that publishes its calendar in advance, that is the cheaper side of the
+trade.
+
+</Section>
+
+<Section id="cache">
+
+Every read goes through a use case marked `"use cache"`, and each one is tagged
+and given a lifetime that reflects how volatile it really is. The list of match
+days is `max`, because a calendar published at the start of the tournament does
+not move. A week's matches are `days`. A team's past and upcoming games are
+`hours`, since those two lists trade entries every time a game is played.
+
+The tags are per-entity — `matches-by-week-${id}`, `team-position-${id}` — so
+refreshing one team's data doesn't evict the rest of the tournament.
+
+</Section>
+
+<Section id="week-url">
+
+Landing on the site with no week in the URL is the common case, and the obvious
+way to handle it is on the client: render, work out today's match day, then show
+it. That is a frame of the wrong week, and a URL nobody can share.
+
+A proxy intercepts `/` instead. If there is no `?week`, it finds the current
+match day — `findLast` over the calendar for the last date that isn't after
+today — and redirects to it. From then on the URL says which week you are
+looking at, the server renders that week directly, and sending someone a link
+sends them the same page you were on.
+
+The client keeps the same rule in a `useCurrentWeek` hook, because the header
+needs to know which week is current in order to ask whether you play today. Same
+comparison, same parsing of `dd/MM/yyyy`, deliberately duplicated on both sides
+rather than passed down through props that would have to cross every component
+in between.
+
+</Section>
+
+<Section id="prefetch">
+
+The week selector is eighteen buttons, one per match day. Next would happily
+prefetch every route in view, which for this layout means fetching the entire
+tournament to render a row of buttons.
+
+So the links prefetch on hover and not before: a tiny component holds one
+`isHovered` boolean and passes it straight to `prefetch`. Pointing at a week is
+the earliest signal that you want it, and it comes far enough ahead of the click
+that the navigation still feels instant.
+
+</Section>
+
+<Section id="teams">
+
+The teams section is a standings table rendered as cards — win rate as a bar
+across the top, record, position — with your own university marked in the accent
+color. Each card links to a page built at build time from the team list, with
+its own metadata: the team's name in the title, its logo as the Open Graph
+image, so a link pasted into a chat unfurls as that team rather than as the
+site.
+
+Card and page share a `ViewTransition` named `team-${id}`, so the team name you
+clicked is the same element that lands as the heading. It is a small thing, but
+it ties the page you arrive at to the card you touched, which a fade between two
+screens cannot do.
+
+<RepoLink href="https://github.com/Jared-MB/AreWePlaying">
+  github.com/Jared-MB/AreWePlaying
+</RepoLink>
+
+</Section>

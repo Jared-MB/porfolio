@@ -1,15 +1,30 @@
 "use client";
 
-import { useRef, useState } from "react";
+import {
+  Children,
+  isValidElement,
+  type ReactElement,
+  useRef,
+  useState,
+} from "react";
 
-export type Tab = {
+type TabProps = {
   id: string;
   /** El puesto. */
   label: string;
   /** Las fechas, debajo del puesto en la pestaña. */
   period: string;
-  content: React.ReactNode;
+  children: React.ReactNode;
 };
+
+/**
+ * Una pestaña tal como la escribe el .mdx. No dibuja nada por sí misma: `Tabs`
+ * lee sus props y arma la lista y los paneles. Vive en este archivo, de
+ * cliente, para que llegue con sus props intactas y no ya renderizada.
+ */
+export function Tab(_props: TabProps) {
+  return null;
+}
 
 /**
  * Los paneles se renderizan todos y los inactivos se esconden con `hidden` en
@@ -21,7 +36,17 @@ export type Tab = {
  * panel. Es lo que recomienda el patrón APG cuando los paneles ya están ahí y
  * mostrarlos no cuesta nada, y evita el paso extra de tener que confirmar.
  */
-export function Tabs({ tabs }: { tabs: Tab[] }) {
+export function Tabs({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}) {
+  const tabs = Children.toArray(children)
+    .filter((child): child is ReactElement<TabProps> => isValidElement(child))
+    .map((child) => ({ ...child.props, content: child.props.children }));
+
   const [active, setActive] = useState(tabs[0].id);
   const buttons = useRef(new Map<string, HTMLButtonElement>());
 
@@ -49,7 +74,7 @@ export function Tabs({ tabs }: { tabs: Tab[] }) {
     <div className="flex flex-col gap-6">
       <div
         role="tablist"
-        aria-label="Stints at the Mexican Red Cross"
+        aria-label={label}
         onKeyDown={onKeyDown}
         className="flex flex-wrap gap-6 border-foreground/15 border-b"
       >
@@ -91,7 +116,7 @@ export function Tabs({ tabs }: { tabs: Tab[] }) {
           // biome-ignore lint/a11y/noNoninteractiveTabindex: el tabpanel es el destino del foco al salir de la pestaña
           tabIndex={0}
         >
-          {tab.content}
+          <div className="flex flex-col gap-8">{tab.content}</div>
         </div>
       ))}
     </div>

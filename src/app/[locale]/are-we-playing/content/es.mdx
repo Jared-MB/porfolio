@@ -1,0 +1,156 @@
+export const meta = {
+  title: "AreWePlaying? | Jared Muñoz",
+  description:
+    "Una cara más amable para el calendario de la liga ABE: eliges tu universidad una vez y la página responde en una palabra la única pregunta con la que llegaste.",
+};
+
+export const sections = [
+  { id: "the-question", title: "La pregunta que la página responde primero" },
+  { id: "remembering", title: "Recordar una universidad sin una cuenta" },
+  { id: "translating", title: "Traducir la API en el build" },
+  { id: "cache", title: "Tiempos de vida del caché" },
+  { id: "week-url", title: "La URL siempre nombra una semana" },
+  { id: "prefetch", title: "Prefetch al pasar el cursor" },
+  { id: "teams", title: "Equipos" },
+];
+
+<Intro>
+
+# AreWePlaying?
+
+El calendario de la liga universitaria de baloncesto ABE, para la gente que de
+él solo quería una cosa: saber si su universidad juega hoy. De código abierto,
+sin fines de lucro y sin relación con la liga — lee endpoints públicos y les
+pone una mejor interfaz enfrente.
+
+</Intro>
+
+<Section id="the-question">
+
+La forma oficial de enterarse era abrir una página, buscar el torneo, buscar la
+jornada actual y leer una tabla hasta que apareciera tu equipo. Cuatro pasos
+para responder una pregunta de sí o no. Así que la app la responde primero y
+muestra la tabla después: eliges tu universidad una vez, y si juega hoy el
+encabezado imprime `YES!!` (así, en inglés) del mismo tamaño que el título,
+lanza confeti y lleva la página hasta tu partido. Si no juega, el encabezado no
+imprime nada, que también es la respuesta.
+
+Todo lo que hay debajo es el calendario que habrías ido a buscar de todos modos:
+jornadas, equipos, sedes, marcadores, y la tarjeta de tu equipo resaltada para
+que la distingas sin leer el resto.
+
+</Section>
+
+<Section id="remembering">
+
+Personalizar una página suele significar una cuenta, y una cuenta para un
+calendario de baloncesto es un precio absurdo. La universidad elegida vive en un
+store de Zustand persistido en `localStorage` bajo `are-we-playing:university` —
+sin login, sin sesión, sin un servidor que sepa quién eres. Vuelve la próxima
+semana y la app ya sabe a qué equipo te referías.
+
+El confeti recibe el mismo trato, y es la mitad más interesante. Una celebración
+que se repite en cada re-render deja de ser una celebración, así que una bandera
+persistida registra que ya se lanzó. Cambiar de universidad reinicia la bandera,
+porque el equipo nuevo es una pregunta que todavía no se ha respondido. La
+llamada además pasa `disableForReducedMotion`, de modo que la respuesta sigue
+llegando para quien prefiera no verla animada.
+
+</Section>
+
+<Section id="translating">
+
+Los endpoints de origen responden con JSON que contiene JSON: un campo `data`
+con un arreglo convertido a cadena, con claves en español y PascalCase y números
+enviados como cadenas. Consumir esa forma directamente la esparciría por cada
+componente que alguna vez renderice un partido.
+
+En cambio, unos scripts la piden, parsean ambas capas y renombran cada campo a
+una forma tipada que la app sí quiere:
+
+<Fields>
+  <Field from="PartidoID" to="matchId" />
+  <Field from="EquipoLocal" to="localTeam" />
+  <Field from="EquipoVisita" to="visitingTeam" />
+  <Field from="SedeNombre" to="location" />
+  <Field from="EnVivo" to="live" />
+</Fields>
+
+El resultado se escribe en archivos JSON dentro del repositorio, y la app los
+lee del disco. Esa decisión compra tres cosas a la vez: el sitio no se puede
+caer porque un tercero tenga un mal día, ninguna petición de un visitante espera
+al servidor de otro, y la forma de los datos la fija un script que controlo yo y
+no un endpoint que puede cambiar sin avisarme. Lo que cuesta es la frescura —
+actualizar el calendario es correr un script y hacer un deploy — y para una liga
+que publica su calendario con anticipación, ese es el lado barato del trato.
+
+</Section>
+
+<Section id="cache">
+
+Cada lectura pasa por un caso de uso marcado con `"use cache"`, y a cada uno se
+le pone una etiqueta y una vida que refleja qué tan volátil es de verdad. La
+lista de jornadas es `max`, porque un calendario publicado al inicio del torneo
+no se mueve. Los partidos de una semana son `days`. Los partidos pasados y
+próximos de un equipo son `hours`, porque esas dos listas intercambian entradas
+cada vez que se juega un partido.
+
+Las etiquetas son por entidad — `matches-by-week-${id}`, `team-position-${id}` —
+así que actualizar los datos de un equipo no expulsa al resto del torneo.
+
+</Section>
+
+<Section id="week-url">
+
+Llegar al sitio sin semana en la URL es el caso común, y la forma obvia de
+manejarlo es en el cliente: renderizar, averiguar la jornada de hoy y luego
+mostrarla. Eso es un cuadro de la semana equivocada, y una URL que nadie puede
+compartir.
+
+En su lugar, un proxy intercepta `/`. Si no hay `?week`, busca la jornada actual
+— `findLast` sobre el calendario para la última fecha que no sea posterior a hoy
+— y redirige a ella. A partir de ahí la URL dice qué semana estás viendo, el
+servidor renderiza esa semana directamente, y mandarle un enlace a alguien le
+manda la misma página en la que estabas.
+
+El cliente mantiene la misma regla en un hook `useCurrentWeek`, porque el
+encabezado necesita saber cuál es la semana actual para preguntar si juegas hoy.
+La misma comparación, el mismo parseo de `dd/MM/yyyy`, duplicados a propósito en
+ambos lados en vez de pasarlos por props que tendrían que cruzar cada componente
+intermedio.
+
+</Section>
+
+<Section id="prefetch">
+
+El selector de semana son dieciocho botones, uno por jornada. Next prefetchearía
+con gusto cada ruta a la vista, lo que en este layout significa pedir el torneo
+entero para renderizar una fila de botones.
+
+Así que los enlaces hacen prefetch al pasar el cursor y no antes: un componente
+diminuto guarda un booleano `isHovered` y se lo pasa directo a `prefetch`.
+Apuntar a una semana es la señal más temprana de que la quieres, y llega con
+suficiente antelación al clic como para que la navegación se sienta instantánea.
+
+</Section>
+
+<Section id="teams">
+
+La sección de equipos es una tabla de posiciones dibujada como tarjetas — el
+porcentaje de victorias como una barra arriba, el récord, la posición — con tu
+propia universidad marcada con el color de acento. Cada tarjeta enlaza a una
+página generada en el build a partir de la lista de equipos, con sus propios
+metadatos: el nombre del equipo en el título y su logo como imagen de Open
+Graph, de modo que un enlace pegado en un chat se despliega como ese equipo y no
+como el sitio.
+
+Tarjeta y página comparten una `ViewTransition` llamada `team-${id}`, así que el
+nombre del equipo que tocaste es el mismo elemento que aterriza como encabezado.
+Es algo pequeño, pero une la página a la que llegas con la tarjeta que tocaste,
+cosa que un desvanecimiento entre dos pantallas no puede hacer.
+
+<RepoLink href="https://github.com/Jared-MB/AreWePlaying">
+  github.com/Jared-MB/AreWePlaying
+</RepoLink>
+
+</Section>

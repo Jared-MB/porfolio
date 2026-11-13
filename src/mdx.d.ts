@@ -5,7 +5,8 @@
  *
  * TypeScript llega hasta acá y no más: puede exigir que el archivo tenga estos
  * exports, pero no que el .mdx de un idioma declare las mismas secciones que el
- * de otro. Eso lo cubre `content/content.test.ts`.
+ * de otro. Eso lo cubre `describeArticle`, que cada artículo llama desde su
+ * `content.test.ts`.
  */
 declare module "*.mdx" {
   export const meta: {
@@ -13,7 +14,8 @@ declare module "*.mdx" {
     description: string;
   };
 
-  export const sections: { id: string; title: string }[];
+  /** Opcional: un artículo sin índice no dibuja la navegación. */
+  export const sections: { id: string; title: string }[] | undefined;
 
   const Body: (props: {
     components?: Record<string, React.ComponentType<never>>;

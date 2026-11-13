@@ -1,4 +1,6 @@
 import Image from "next/image";
+import Link from "next/link";
+import { type Locale, prefixOf } from "@/i18n/config";
 
 /**
  * Todo lo que tiene un `className` o un número vive acá, y por eso el artículo
@@ -8,6 +10,10 @@ import Image from "next/image";
 /** El párrafo de markdown, que es casi todo el artículo. */
 export function P({ children }: { children?: React.ReactNode }) {
   return <p className="text-foreground/80">{children}</p>;
+}
+
+export function Handwriting({ children }: { children?: React.ReactNode }) {
+  return <span className="font-handwriting line-through">{children}</span>;
 }
 
 /** El encabezado del artículo: título y entrada. */
@@ -23,9 +29,20 @@ export function H1({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** Un aparte, más chico y más apagado que el cuerpo. */
+/**
+ * Un aparte, más chico y más apagado que el cuerpo.
+ *
+ * Es un `div` y no un `p`: si en el .mdx el contenido va en sus propias líneas,
+ * MDX lo envuelve en párrafos, y un `p` adentro de otro es HTML inválido. En
+ * una sola línea llega como texto pelado; los dos casos se ven igual porque
+ * los párrafos de adentro heredan el color del aparte en vez del de `P`.
+ */
 export function Note({ children }: { children: React.ReactNode }) {
-  return <p className="text-foreground/60 text-sm">{children}</p>;
+  return (
+    <div className="flex flex-col gap-2 text-foreground/60 text-sm [&>p]:text-inherit">
+      {children}
+    </div>
+  );
 }
 
 /**
@@ -60,23 +77,36 @@ export function Pre({ children }: { children?: React.ReactNode }) {
 
 /**
  * Markdown escribe todos los enlaces igual, así que el destino decide el resto:
- * abrir en otra pestaña es para los que salen del sitio, y un ancla o una ruta
- * propia se quedan acá.
+ * abrir en otra pestaña es para los que salen del sitio, un ancla se queda
+ * donde está y una ruta propia (`/kristall`) lleva el prefijo del idioma — el
+ * .mdx la escribe sin él, y sin el prefijo saltaría a la versión en inglés.
  */
 export function A({
   href = "",
+  locale,
   children,
 }: {
   href?: string;
+  locale: Locale;
   children?: React.ReactNode;
 }) {
-  const isExternal = /^https?:\/\//.test(href);
+  const className = "underline underline-offset-2 hover:text-foreground";
+  if (/^https?:\/\//.test(href)) {
+    return (
+      <a href={href} target="_blank" rel="noreferrer" className={className}>
+        {children}
+      </a>
+    );
+  }
+  if (href.startsWith("/")) {
+    return (
+      <Link href={`${prefixOf(locale)}${href}`} className={className}>
+        {children}
+      </Link>
+    );
+  }
   return (
-    <a
-      href={href}
-      {...(isExternal ? { target: "_blank", rel: "noreferrer" } : {})}
-      className="underline underline-offset-2 hover:text-foreground"
-    >
+    <a href={href} className={className}>
       {children}
     </a>
   );
@@ -108,61 +138,6 @@ export function Section({
       </h2>
       {children}
     </section>
-  );
-}
-
-/**
- * Los diagramas son SVG generados en build desde `diagrams/*.mmd` con
- * mermaid-cli (`npm run diagrams`), no mermaid en el cliente: el artículo habla
- * justamente de que la ventana viaja en el HTML del servidor, así que meterle
- * un renderer de diagramas al bundle sería contradecirse.
- *
- * El `width` natural del SVG es también su ancho máximo: a tamaño natural la
- * tipografía del diagrama coincide con la de la prosa, y estirarlo la haría
- * más grande que el texto que lo explica.
- *
- * Las medidas viven acá, indexadas por id, porque no son prosa: el artículo
- * solo aporta el `alt` y el pie, que sí cambian con el idioma.
- */
-const DIAGRAMS = {
-  composition: { src: "/dayos/composition.svg", width: 333, height: 493 },
-  "server-render": { src: "/dayos/server-render.svg", width: 924, height: 704 },
-  "url-sync": { src: "/dayos/url-sync.svg", width: 371, height: 655 },
-} as const;
-
-export function Diagram({
-  id,
-  alt,
-  caption,
-}: {
-  id: keyof typeof DIAGRAMS;
-  alt: string;
-  caption: string;
-}) {
-  // Desde el .mdx el id llega como string suelto, sin que TypeScript lo mire.
-  const diagram = DIAGRAMS[id];
-  if (diagram === undefined) {
-    throw new Error(
-      `No hay un diagrama con id "${id}". Los que hay: ${Object.keys(DIAGRAMS).join(", ")}.`,
-    );
-  }
-  const { src, width, height } = diagram;
-
-  return (
-    <figure className="flex flex-col gap-2">
-      <div className="overflow-x-auto rounded-md bg-amber-100/40 p-3">
-        {/* biome-ignore lint/performance/noImgElement: es un SVG estático, no hay nada que optimizar */}
-        <img
-          src={src}
-          alt={alt}
-          width={width}
-          height={height}
-          className="mx-auto h-auto w-full"
-          style={{ maxWidth: width }}
-        />
-      </div>
-      <figcaption className="text-foreground/60 text-sm">{caption}</figcaption>
-    </figure>
   );
 }
 
@@ -232,5 +207,98 @@ export function RepoLink({
     >
       {children}
     </a>
+  );
+}
+
+/** Una lista de tarjetas sin enlace: nombre en monoespaciada y su descripción. */
+export function Items({ children }: { children: React.ReactNode }) {
+  return <ul className="flex flex-col gap-3">{children}</ul>;
+}
+
+export function Item({
+  name,
+  children,
+}: {
+  name: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <li className="flex flex-col gap-1 rounded-md bg-amber-100/40 p-3">
+      <span className="font-medium font-mono text-sm">{name}</span>
+      <span className="text-foreground/70 text-sm">{children}</span>
+    </li>
+  );
+}
+
+export function Fields({ children }: { children: React.ReactNode }) {
+  return <ul className="flex flex-col gap-2">{children}</ul>;
+}
+
+/** Un campo tal como llega y el nombre con el que sale. */
+export function Field({ from, to }: { from: string; to: string }) {
+  return (
+    <li className="flex items-center gap-2 rounded-md bg-amber-100/40 px-3 py-2 font-mono text-sm">
+      <span className="text-foreground/60">{from}</span>
+      <span aria-hidden className="text-foreground/40">
+        →
+      </span>
+      <span>{to}</span>
+    </li>
+  );
+}
+
+/** Varios enlaces de cierre, uno debajo del otro. */
+export function Links({ children }: { children: React.ReactNode }) {
+  return <div className="flex flex-col gap-2">{children}</div>;
+}
+
+/** Una cita con su autor; la cita es el texto y el autor, la prop. */
+export function Quote({
+  author,
+  children,
+}: {
+  author: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <figure className="flex max-w-prose flex-col gap-2 border-amber-400 border-l-2 pl-4">
+      <blockquote className="text-foreground/80 italic">{children}</blockquote>
+      <figcaption className="text-foreground/60 text-sm">{author}</figcaption>
+    </figure>
+  );
+}
+
+/** Logo y título del encabezado, en la misma fila. */
+export function TitleRow({ children }: { children: React.ReactNode }) {
+  return <div className="flex items-center gap-2">{children}</div>;
+}
+
+export function Logo({
+  src,
+  alt,
+  width,
+  height,
+}: {
+  src: string;
+  alt: string;
+  width: number;
+  height: number;
+}) {
+  return <Image src={src} alt={alt} width={width} height={height} />;
+}
+
+/** Un apartado dentro de una pestaña: un nivel debajo de `Section`. */
+export function Topic({
+  title,
+  children,
+}: {
+  title: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="flex flex-col gap-3">
+      <h3 className="font-medium text-base text-foreground">{title}</h3>
+      {children}
+    </section>
   );
 }

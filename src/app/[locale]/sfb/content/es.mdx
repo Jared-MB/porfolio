@@ -1,0 +1,212 @@
+export const meta = {
+  title: "Suspense Fallback Debugger | Jared Muñoz",
+  description:
+    "Un paquete de React solo para desarrollo que lista cada boundary de Suspense de la página y deja congelar cualquiera en su fallback, y que en producción deja unos 368 bytes.",
+};
+
+export const sections = [
+  { id: "why-it-exists", title: "Por qué existe" },
+  { id: "entry-points", title: "Cuatro puntos de entrada" },
+  { id: "the-panel", title: "Qué lee el panel" },
+  { id: "naming", title: "Ponerle nombre a un boundary" },
+  { id: "context", title: "El contexto que atrapa un boundary faltante" },
+  { id: "bundle", title: "Salirse del bundle de producción" },
+  { id: "forced-fallback", title: "Lo que un fallback forzado no es" },
+  { id: "status", title: "Cómo está hoy" },
+];
+
+<Intro>
+
+# Suspense Fallback Debugger
+
+Una herramienta de desarrollo para React, publicada en npm y con licencia MIT.
+Importas `Suspense` del paquete en lugar de React, y aparece un panel en la
+esquina que lista cada boundary renderizado en la página. Pasa el cursor sobre
+una entrada y el boundary se resalta; haz clic y muestra su fallback y lo sigue
+mostrando.
+
+</Intro>
+
+<Section id="why-it-exists">
+
+Un estado de carga es la parte de una interfaz que escribes una vez y casi nunca
+vuelves a mirar. Solo aparece cuando los datos tardan, y en una máquina de
+desarrollo los datos nunca tardan — así que el skeleton que se publicó suele ser
+un skeleton que nadie renderizó jamás.
+
+Las formas habituales de revisarlo son todas rodeos: limitar la red en el
+navegador, comentar el componente, o poner un `sleep` en el fetch y acordarse de
+quitarlo después. Cada una cambia el código o el entorno para mirar algo que la
+app ya sabe dibujar. Elegir el boundary desde un menú se salta todo eso, y hace
+que el fallback se quede en pantalla el tiempo suficiente para notar que mide
+dos píxeles más que el contenido al que reemplaza.
+
+</Section>
+
+<Section id="entry-points">
+
+<Items>
+  <Item name="suspense-fallback-debugger">
+    El componente Suspense. Las mismas props que el de React, más un name y un
+    className. En producción es el de React, sin cambios.
+  </Item>
+  <Item name=".../dev">
+    DevTools, el panel flotante que lista los boundaries que hay en pantalla.
+    Fuera de desarrollo no renderiza nada.
+  </Item>
+  <Item name=".../context">
+    SuspenseContext, para hooks que necesitan afirmar que corren dentro de un
+    boundary.
+  </Item>
+  <Item name=".../dropdown-menu">
+    Las primitivas del menú, para que tus propias herramientas de desarrollo se
+    rendericen dentro del mismo panel en lugar de al lado.
+  </Item>
+</Items>
+
+```tsx
+import { Suspense } from "suspense-fallback-debugger";
+import { DevTools } from "suspense-fallback-debugger/dev";
+
+export default function Page() {
+  return (
+    <>
+      <Suspense fallback={<StatsSkeleton />} name="user-stats">
+        <UserStats />
+      </Suspense>
+
+      <DevTools />
+    </>
+  );
+}
+```
+
+Adoptarlo es una línea de import por archivo. El componente recibe las props que
+recibe el de React y las pasa tal cual, así que un código que ya usa `Suspense`
+migra cambiando de dónde sale el símbolo y nada más. Esa restricción es todo el
+diseño: una herramienta de depuración que obliga a reestructurar el código es
+una herramienta que se prueba una sola vez.
+
+</Section>
+
+<Section id="the-panel">
+
+Cada boundary se registra en un store de Zustand al montarse y se quita al
+desmontarse, así que la lista es lo que hay en pantalla ahora y no lo que
+contiene el código. Pasar el cursor por una entrada escribe un id en el store, y
+el boundary que coincide lo lee y se resalta; ese es todo el mecanismo del
+resaltado, y funciona igual para un boundary a tres rutas de profundidad que
+para uno del layout.
+
+Los forzados son un `Set` y no un solo id, para poder mantener varios fallbacks
+abiertos a la vez — que es el caso que importa, porque una página que llega en
+cuatro pedazos es una página cuyo estado de carga son los cuatro skeletons
+juntos. Hacer clic en una entrada la alterna. Si un boundary no tiene
+`fallback`, forzarlo dibuja un marcador naranja con borde punteado que lo dice,
+y así se encuentran los boundaries que se agregaron para streaming y nunca
+recibieron nada que mostrar.
+
+</Section>
+
+<Section id="naming">
+
+La identidad por defecto es `useId`, que es estable entre renders pero no le
+dice nada a quien lee: un menú de ids generados te dice que existen seis
+boundaries, no qué parte de la página cubre cada uno. Por eso el componente
+recibe un `name`, y en una página con quince boundaries los que tienen nombre
+son los que puedes atender.
+
+El nombre también se reenvía al boundary de React mediante su prop `name`, de
+modo que la misma cadena lo identifica en las herramientas de React y en esta.
+Registrar un nombre que ya está tomado lanza un error, en lugar de producir en
+silencio dos filas que resaltan el mismo elemento o una fila que resalta el
+equivocado. La lista se limita a veinticinco entradas, bajo el criterio de que
+un menú más largo ya dejó de ser un menú.
+
+</Section>
+
+<Section id="context">
+
+Algunas APIs exigen un boundary de Suspense y no lo dicen hasta que haces el
+build. `useSearchParams` en Next es la más común: funciona durante todo el
+desarrollo y luego rompe el build de producción, señalando un componente cuya
+relación con el boundary faltante ahora tienes que reconstruir.
+
+El wrapper renderiza un provider de contexto dentro del boundary, lo que le da a
+un hook propio una forma de hacer la pregunta directamente. Lee
+`SuspenseContext` al inicio del hook, lanza un error cuando esté vacío y el
+entorno sea de desarrollo, y el hook falla en el momento en que se renderiza en
+el lugar equivocado, con un mensaje que lo nombra. La verificación desaparece al
+compilar para producción, donde la respuesta se decidió mucho antes.
+
+Esto solo funciona con boundaries que vienen del paquete, porque el `Suspense`
+de React no provee ese contexto. Es una condición real de la función y conviene
+conocerla antes de adoptarla: la aserción es tan completa como consistentes sean
+los imports.
+
+</Section>
+
+<Section id="bundle">
+
+Una herramienta que solo corre en desarrollo igual tiene que ser importada por
+código que se publica, así que la pregunta es qué deja atrás. La versión 1 lo
+resolvió mal: unos 23 kB, porque la elección entre el boundary real y el
+instrumentado se tomaba en parte en tiempo de ejecución. Una prop `forceRender`
+permitía que el sitio de documentación activara el debugger en producción, y un
+bundler no puede eliminar una rama cuya condición es un valor que solo conocerá
+después. Todo lo que había detrás — el store, el tooltip, el menú — tenía que
+viajar con ella.
+
+La versión 2 quitó la prop y convirtió la condición en un literal:
+`process.env.NODE_ENV === "development"`, en línea, con el componente
+instrumentado en un módulo aparte. El bundler sustituye la cadena, la rama es
+inalcanzable y todo el camino de desarrollo desaparece con sus dependencias. Las
+notas de la versión estiman el resultado en unos 368 bytes para los tres
+componentes.
+
+La salida de emergencia no desapareció, se mudó: vive detrás de un punto de
+entrada `internal`, exportada con nombres como `always_render_Suspense` y
+marcada como interna y obsoleta. El sitio de documentación la importa, porque
+una demo de una herramienta de desarrollo tiene que correr la herramienta de
+desarrollo en producción. Nombrarla así es una valla y no un candado, pero
+mantiene la capacidad fuera del camino que toma cualquier otra aplicación.
+
+</Section>
+
+<Section id="forced-fallback">
+
+Seleccionar un boundary cambia sus hijos por su fallback. No hace que el
+boundary se suspenda: no se lanza ninguna promesa, nada se vuelve a pedir, y la
+transición que verías en una petición lenta de verdad no es la que estás
+mirando. Lo que sí sirve es el fallback en sí — su tamaño, su forma, si mantiene
+el layout quieto — y eso es la mayor parte de lo que sale mal en los estados de
+carga.
+
+La versión instrumentada además envuelve a sus hijos en un elemento, que es
+donde se dibuja el contorno, y un wrapper adicional puede alterar un layout de
+grid o de flex. Por eso el componente acepta un `className`: cuando el wrapper
+importa, le das las clases del hijo para que desarrollo coincida con producción.
+Hace falta pocas veces, pero es una costura real y el paquete la documenta como
+tal.
+
+</Section>
+
+<Section id="status">
+
+Versión 2.0.0 en npm, con licencia MIT y un rango de peer de React 19.2.3 en
+adelante — empieza ahí porque por dentro usa `useEffectEvent` y la prop `name`
+de Suspense, que llegaron en esa versión. El repositorio es un monorepo de
+Turborepo: el paquete, UI compartida y un sitio de documentación en Next 16
+escrito en MDX que hace de demo en vivo, con releases hechos mediante
+changesets.
+
+<Links>
+  <RepoLink href="https://github.com/Jared-MB/suspense-fallback-debugger">
+    github.com/Jared-MB/suspense-fallback-debugger
+  </RepoLink>
+  <RepoLink href="https://www.npmjs.com/package/suspense-fallback-debugger">
+    npmjs.com/package/suspense-fallback-debugger
+  </RepoLink>
+</Links>
+
+</Section>

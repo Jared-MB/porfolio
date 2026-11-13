@@ -1,0 +1,168 @@
+export const meta = {
+  title: "OpenJS Chat | Jared Muñoz",
+  description:
+    "Un chat de código abierto que puedes adaptar: un cliente en Next, un servidor NestJS sobre WebSockets, y el chat mismo empaquetado como hooks de React que no saben nada de ninguno de los dos.",
+};
+
+export const sections = [
+  { id: "workspaces", title: "Tres workspaces" },
+  { id: "namespace", title: "Tipar el namespace" },
+  { id: "rooms", title: "Cómo se nombran las salas" },
+  { id: "optimistic", title: "Mensajes optimistas y el eco de vuelta" },
+  { id: "events", title: "Eventos entre el lado REST y el gateway" },
+  { id: "sessions", title: "Sesiones" },
+  { id: "status", title: "Cómo está hoy" },
+];
+
+<Intro>
+
+# OpenJS Chat
+
+Una aplicación de chat de código abierto con licencia MIT: mensajes directos,
+grupos y solicitudes de contacto, todo sobre WebSockets. Es un monorepo de
+Turborepo con un cliente en Next y un servidor NestJS, pero la pieza que de
+verdad me importa es el tercer workspace, donde el chat vive como un paquete
+propio.
+
+</Intro>
+
+<Section id="workspaces">
+
+<Items>
+  <Item name="apps/chat">
+    El cliente en Next. React 19 con el compilador activado, Tailwind 4,
+    shadcn/ui, TanStack Query para lo que se pide al servidor y Zustand para lo
+    que no.
+  </Item>
+  <Item name="apps/server">
+    NestJS. Dos gateways de Socket.io, una superficie REST para todo lo que no
+    es tiempo real y PostgreSQL a través de Drizzle.
+  </Item>
+  <Item name="packages/openjs-chat">
+    El chat en sí: providers y hooks, publicados para que el cliente los consuma
+    como cualquier otra dependencia. No sabe nada de la aplicación que lo rodea.
+  </Item>
+</Items>
+
+La mayoría de los proyectos de chat son una sola aplicación que casualmente
+contiene un chat, y por eso tan pocos se pueden reutilizar en otro lado. Aquí la
+separación hace el trabajo. Todo lo que implica hablar con el servidor —
+`SocketProvider`, `ContactsProvider`, `useSocket`, `useChat`, `useContact` —
+vive en `openjs-chat/react`, y el cliente de este repositorio es una interfaz
+posible sobre él. Si quieres otra distinta, la escribes y conservas el paquete.
+
+```tsx
+<SocketProvider uri={`${SERVER_URL}/chat`}>
+  <Conversation />
+</SocketProvider>;
+
+function Conversation() {
+  const { sendMessage } = useChat();
+
+  return (
+    <Composer
+      onSubmit={(text) =>
+        sendMessage({ userId, to, message: text, isGroup: false })
+      }
+    />
+  );
+}
+```
+
+</Section>
+
+<Section id="namespace">
+
+El provider recibe una URI, y la URI está tipada como
+`${string}/${SocketNamespace}`, así que apuntarla a un namespace que no existe
+es un error de compilación. Luego cada hook comprueba el namespace que realmente
+se le dio y lanza un error si no coincide: `useChat` se niega a correr fuera de
+`/chat`, y `useContact` fuera de `/contacts`.
+
+Es mucha insistencia para una sola cadena. La razón es que un socket conectado
+al lugar equivocado falla sin hacer nada: ni un error, ni un mensaje, solo un
+chat donde nadie dice nunca nada. La clase de bug en la que vale la pena gastar
+tipos es la que parece software funcionando.
+
+</Section>
+
+<Section id="rooms">
+
+Una sala de mensaje directo son los correos de los dos participantes, ordenados
+y unidos. Ambos lados calculan el mismo nombre a partir del mismo par sin
+preguntarle a nadie, así que no hay tabla de salas, nada que mantener
+sincronizado y nada que consultar antes del primer mensaje. Una sala de grupo es
+simplemente el UUID del grupo.
+
+En cuál de las dos estás lo decide el destino mismo: el gateway le aplica
+`z.string().uuid()`, y un UUID significa grupo mientras que un correo significa
+persona. Eso deja un único endpoint de conversación para los dos tipos de
+conversación, y ninguna bandera que el cliente pueda equivocar.
+
+La pertenencia se comprueba al entrar — unirse a una sala de grupo le pregunta
+primero a la base de datos si perteneces a él — y los bloqueos se aplican dos
+veces, al unirse y al enviar, porque un socket que se unió antes del bloqueo
+sigue sosteniendo la sala. Ambos caminos llaman a `socket.leave`, así que la
+comprobación también vale para una conexión que ya estaba abierta cuando llegó
+el bloqueo.
+
+</Section>
+
+<Section id="optimistic">
+
+Enviar renderiza al instante mediante `useOptimistic`, y lo interesante es lo
+que pasa un momento después: el servidor devuelve el mensaje guardado a toda la
+sala, incluido quien lo envió, así que el cliente tiene que reconocer sus
+propias palabras al volver a casa. Compara por remitente, destino y texto,
+cambia la entrada optimista por la real — con id, marca de tiempo y todo — y
+aparte descarta cualquier cosa cuyo id ya tenga. Sin la primera regla tu mensaje
+aparece dos veces; sin la segunda también, por otra razón.
+
+</Section>
+
+<Section id="events">
+
+Las solicitudes de contacto y los grupos llegan por su propio namespace, en una
+sala con el nombre del id de usuario del destinatario, de modo que una solicitud
+aparece en la pantalla de alguien sin que nada esté consultando por ella.
+
+Aceptar una solicitud, en cambio, ocurre por HTTP, y no quise que el controlador
+se metiera en un gateway para empujar la notificación. Así que emite un evento
+de dominio, `contacts.add` o `group.add`, y el gateway lo escucha con `@OnEvent`
+y lo traduce en un emit del socket. El controlador nunca se entera de que existe
+el tiempo real, y el gateway se podría quitar sin cambiar una línea suya.
+
+</Section>
+
+<Section id="sessions">
+
+Las contraseñas usan bcrypt, las sesiones son JWT emitidos por Passport, y el
+guard se aplica de forma global con un decorador `@Public()` para excluirse —
+así un endpoint nuevo queda protegido por defecto y quitarle la protección es
+una línea de código visible y deliberada.
+
+En el cliente el token va a una cookie `httpOnly` que escribe una server action,
+nunca a algo que JavaScript pueda leer, y toda petición del lado del servidor
+pasa por [Kristall](/kristall), mi propio cliente HTTP, que es quien lo adjunta.
+Mientras tanto, cada respuesta de la API la envuelve un interceptor en el mismo
+sobre `{ message, status, data }`, de modo que el cliente tiene exactamente una
+forma que manejar en lugar de una por endpoint.
+
+</Section>
+
+<Section id="status">
+
+El cliente sigue de cerca a Next — Next 16, React 19, el React Compiler activado
+— porque un proyecto cuyo propósito entero es que lo copien debería mostrar la
+forma actual de hacer las cosas, no la que estaba vigente cuando se escribió.
+
+El mapa de exports del paquete ya reserva un segundo punto de entrada junto a
+`./react`: uno agnóstico del framework, para quienes su chat no es un chat de
+React. Por ahora eso es todo lo que es. El manifiesto lo promete y la
+implementación es lo siguiente por escribir.
+
+<RepoLink href="https://github.com/Jared-MB/open-js-chat">
+  github.com/Jared-MB/open-js-chat
+</RepoLink>
+
+</Section>

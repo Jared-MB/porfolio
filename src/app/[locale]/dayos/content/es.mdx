@@ -23,16 +23,19 @@ Un escritorio con ventanas arrastrables para React: iconos, ventanas que se
 mueven, se redimensionan y se maximizan, y una pila de foco. No trae estilos
 propios y no sabe nada de rutas.
 
-<Note>Este escritorio es DayOS. Cada icono de ahí afuera es un `DesktopApp`, y este artículo es la ventana en la que lo estás leyendo.</Note>
+<Note>
+  Este escritorio es DayOS. Cada icono de ahí afuera es un `DesktopApp`, y este
+  artículo es la ventana en la que lo estás leyendo.
+</Note>
 
 </Intro>
 
 <Section id="where-it-came-from">
 
-Empezó como envidia. La [landing de PostHog](https://posthog.com) trata su
-sitio como un sistema operativo — abrís cosas, caen en ventanas, las movés de
-lugar — y es de las pocas piezas de marketing de producto con las que da gusto
-jugar. Quise saber si podía construir eso, así que lo intenté.
+Empezó como envidia. La [landing de PostHog](https://posthog.com) trata su sitio
+como un sistema operativo — abrís cosas, caen en ventanas, las movés de lugar —
+y es de las pocas piezas de marketing de producto con las que da gusto jugar.
+Quise saber si podía construir eso, así que lo intenté.
 
 <Screenshot
   src="/dayos/posthog.avif"
@@ -61,13 +64,14 @@ dónde queda cada una. El cromo, los iconos y el fondo son markup que escribís
 vos.
 
 El único CSS que pone es el CSS que si no rompería. El escritorio es `relative`
-+ `overflow: hidden`, porque las ventanas se posicionan y se recortan contra él.
-La ventana es una columna flex, y su panel de contenido es `flex: 1` con
-`min-height: 0` para que scrollee el cuerpo y no la ventana entera. Todo lo
-demás entra por `className`, por `style` o por una prop `render` que cambia el
-elemento que emite un componente sin tocarle el comportamiento. Tus handlers
-corren antes que los de la casa y pueden cancelarlos con `preventDefault()`, así
-que un icono puede ser un enlace que navega en vez de uno que abre.
+
+- `overflow: hidden`, porque las ventanas se posicionan y se recortan contra él.
+  La ventana es una columna flex, y su panel de contenido es `flex: 1` con
+  `min-height: 0` para que scrollee el cuerpo y no la ventana entera. Todo lo
+  demás entra por `className`, por `style` o por una prop `render` que cambia el
+  elemento que emite un componente sin tocarle el comportamiento. Tus handlers
+  corren antes que los de la casa y pueden cancelarlos con `preventDefault()`,
+  así que un icono puede ser un enlace que navega en vez de uno que abre.
 
 <Diagram
   id="composition"
@@ -80,8 +84,14 @@ que un icono puede ser un enlace que navega en vez de uno que abre.
 <Section id="packages">
 
 <Packages>
-  <Package name="@dayos/core">El escritorio, los iconos y las ventanas. React y nada más: sin dependencia de Next ni de ningún router.</Package>
-  <Package name="@dayos/next">Ata cada ventana a una ruta de Next, así la URL dice qué ventana está abierta — y así el render del servidor ya la tiene abierta.</Package>
+  <Package name="@dayos/core">
+    El escritorio, los iconos y las ventanas. React y nada más: sin dependencia
+    de Next ni de ningún router.
+  </Package>
+  <Package name="@dayos/next">
+    Ata cada ventana a una ruta de Next, así la URL dice qué ventana está
+    abierta — y así el render del servidor ya la tiene abierta.
+  </Package>
 </Packages>
 
 El core se sostiene solo y no le falta nada: sin el adaptador el escritorio
@@ -211,6 +221,8 @@ porque una sola etiqueta solo puede describir la mitad de un toggle.
 Los dos paquetes están en npm en la 0.2.1, con licencia MIT, React 19. A main no
 se pushea directo: cada commit necesita un check verde de CI.
 
-<RepoLink href="https://github.com/Jared-MB/dayos">github.com/Jared-MB/dayos</RepoLink>
+<RepoLink href="https://github.com/Jared-MB/dayos">
+  github.com/Jared-MB/dayos
+</RepoLink>
 
 </Section>

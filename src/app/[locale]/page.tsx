@@ -16,9 +16,10 @@ export default async function Home({
           {t.home.greeting} <br />
           {t.home.surname}
         </h1>
-        <p className="max-w-xl text-lg sm:text-xl lg:text-2xl">
-          <strong>{t.home.role}</strong> {t.home.tagline}
-        </p>
+        <div className="max-w-xl text-lg sm:text-xl lg:text-2xl flex flex-col gap-y-1">
+          <strong>{t.home.role}</strong>
+          <p>{t.home.tagline}</p>
+        </div>
       </div>
     </div>
   );

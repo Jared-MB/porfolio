@@ -2,9 +2,9 @@
 
 import { DesktopApp } from "@dayos/core";
 import { useWindowRoute } from "@dayos/next";
-import { Square, X } from "lucide-react";
-import Image from "next/image";
+import { Minus, Square, X } from "lucide-react";
 import { useLocale, useRoute } from "@/i18n/locale-context";
+import { KristallIcon } from "./app-icons";
 import { DesktopIcon, DesktopIconText } from "./ui/desktop";
 import {
   Window,
@@ -13,6 +13,7 @@ import {
   WindowContent,
   WindowExpand,
   WindowHeader,
+  WindowMinimize,
   WindowName,
 } from "./ui/window";
 
@@ -33,19 +34,16 @@ function KristallShell() {
   return (
     <>
       <DesktopIcon>
-        <Image
-          src="/kristall.webp"
-          alt={chrome.kristallLogo}
-          className="size-12"
-          width={48}
-          height={48}
-        />
+        <KristallIcon className="size-12" label={chrome.kristallLogo} />
         <DesktopIconText>{chrome.kristall}</DesktopIconText>
       </DesktopIcon>
       <Window>
         <WindowHeader>
           <WindowName>{chrome.kristall}</WindowName>
           <WindowActions>
+            <WindowMinimize>
+              <Minus className="size-4" />
+            </WindowMinimize>
             <WindowExpand>
               <Square className="size-4" />
             </WindowExpand>

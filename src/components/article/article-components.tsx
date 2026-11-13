@@ -1,18 +1,29 @@
+import type { Locale } from "@/i18n/config";
 import {
   A,
   Code,
-  Diagram,
+  Field,
+  Fields,
   H1,
+  Handwriting,
   Intro,
+  Item,
+  Items,
+  Links,
+  Logo,
   Note,
   P,
   Package,
   Packages,
   Pre,
+  Quote,
   RepoLink,
   Screenshot,
   Section,
+  TitleRow,
+  Topic,
 } from "./prose";
+import { Tab, Tabs } from "./tabs";
 
 /**
  * Lo que el .mdx tiene a mano. Los de minúscula son la salida de markdown —
@@ -23,23 +34,46 @@ import {
  * título sale de la lista de secciones del propio artículo: el .mdx solo pone
  * el id, así que el índice y el cuerpo no pueden discrepar aunque se traduzcan
  * por separado.
+ *
+ * `extra` es para lo que solo un artículo usa — los diagramas de DayOS, por
+ * ejemplo —: meterlo acá lo volvería parte del vocabulario de todos.
  */
-export function articleComponents(sections: { id: string; title: string }[]) {
+export function articleComponents(
+  sections: { id: string; title: string }[],
+  locale: Locale,
+  extra: Record<string, React.ComponentType<never>> = {},
+) {
   const titleOf = new Map(sections.map(({ id, title }) => [id, title]));
 
   return {
+    ...extra,
     p: P,
-    a: A,
+    a: ({ href, children }: { href?: string; children?: React.ReactNode }) => (
+      <A href={href} locale={locale}>
+        {children}
+      </A>
+    ),
     code: Code,
     pre: Pre,
     h1: H1,
     Intro,
     Note,
-    Diagram,
     Screenshot,
     Packages,
+    Items,
+    Item,
+    Fields,
+    Field,
+    Links,
+    Quote,
+    TitleRow,
+    Logo,
+    Topic,
+    Tabs,
+    Tab,
     Package,
     RepoLink,
+    Handwriting,
     Section: ({ id, children }: { id: string; children: React.ReactNode }) => {
       const title = titleOf.get(id);
       if (title === undefined) {

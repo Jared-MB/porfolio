@@ -2,9 +2,10 @@
 
 import { DesktopApp } from "@dayos/core";
 import { useWindowRoute } from "@dayos/next";
-import { Square, X } from "lucide-react";
-import Image from "next/image";
+import { Minus, Square, X } from "lucide-react";
+import Link from "next/link";
 import { useLocale, useRoute } from "@/i18n/locale-context";
+import { RedCrossIcon } from "./app-icons";
 import { DesktopIcon, DesktopIconText } from "./ui/desktop";
 import {
   Window,
@@ -13,6 +14,7 @@ import {
   WindowContent,
   WindowExpand,
   WindowHeader,
+  WindowMinimize,
   WindowName,
 } from "./ui/window";
 
@@ -28,18 +30,13 @@ export function RedCross() {
 
 function RedCrossShell() {
   const content = useWindowRoute();
+  const href = useRoute("red-cross");
   const { chrome } = useLocale();
 
   return (
     <>
-      <DesktopIcon>
-        <Image
-          src="/cruz-roja.avif"
-          alt={chrome.redCrossLogo}
-          className="size-12 aspect-8/9 object-contain"
-          width={64}
-          height={72}
-        />
+      <DesktopIcon render={<Link href={href} />}>
+        <RedCrossIcon className="size-12" label={chrome.redCrossLogo} />
         <DesktopIconText>{chrome.redCross}</DesktopIconText>
       </DesktopIcon>
       <Window
@@ -51,6 +48,9 @@ function RedCrossShell() {
         <WindowHeader>
           <WindowName>{chrome.redCross}</WindowName>
           <WindowActions>
+            <WindowMinimize>
+              <Minus className="size-4" />
+            </WindowMinimize>
             <WindowExpand>
               <Square className="size-4" />
             </WindowExpand>

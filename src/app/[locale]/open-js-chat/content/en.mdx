@@ -1,0 +1,163 @@
+export const meta = {
+  title: "OpenJS Chat | Jared Muñoz",
+  description:
+    "An open source chat you can adapt: a Next client, a NestJS server over WebSockets, and the chat itself packaged as React hooks that know nothing about either.",
+};
+
+export const sections = [
+  { id: "workspaces", title: "Three workspaces" },
+  { id: "namespace", title: "Typing the namespace" },
+  { id: "rooms", title: "How rooms are named" },
+  { id: "optimistic", title: "Optimistic messages and the echo back" },
+  { id: "events", title: "Events between the REST side and the gateway" },
+  { id: "sessions", title: "Sessions" },
+  { id: "status", title: "Where it stands" },
+];
+
+<Intro>
+
+# OpenJS Chat
+
+An open source chat application, MIT licensed: direct messages, groups and
+contact requests, all over WebSockets. It is a Turborepo monorepo with a Next
+client and a NestJS server, but the piece I actually care about is the third
+workspace, where the chat lives as a package of its own.
+
+</Intro>
+
+<Section id="workspaces">
+
+<Items>
+  <Item name="apps/chat">
+    The Next client. React 19 with the compiler on, Tailwind 4, shadcn/ui,
+    TanStack Query for what is fetched and Zustand for what isn't.
+  </Item>
+  <Item name="apps/server">
+    NestJS. Two Socket.io gateways, a REST surface for everything that isn't
+    realtime, and PostgreSQL through Drizzle.
+  </Item>
+  <Item name="packages/openjs-chat">
+    The chat itself: providers and hooks, published for the client to consume
+    like any other dependency. It knows nothing about the app around it.
+  </Item>
+</Items>
+
+Most chat projects are a single application that happens to contain a chat,
+which is why so few of them can be reused anywhere else. Here the split does the
+work. Everything involved in talking to the server — `SocketProvider`,
+`ContactsProvider`, `useSocket`, `useChat`, `useContact` — lives in
+`openjs-chat/react`, and the client in this repository is one possible interface
+over it. If you want a different one, you write it and keep the package.
+
+```tsx
+<SocketProvider uri={`${SERVER_URL}/chat`}>
+  <Conversation />
+</SocketProvider>;
+
+function Conversation() {
+  const { sendMessage } = useChat();
+
+  return (
+    <Composer
+      onSubmit={(text) =>
+        sendMessage({ userId, to, message: text, isGroup: false })
+      }
+    />
+  );
+}
+```
+
+</Section>
+
+<Section id="namespace">
+
+The provider takes a URI, and the URI is typed `${string}/${SocketNamespace}`,
+so pointing it at a namespace that doesn't exist is a compile error. Each hook
+then checks the namespace it was actually given and throws if it doesn't match:
+`useChat` refuses to run outside `/chat`, `useContact` outside `/contacts`.
+
+That is a lot of insistence for one string. The reason is that a socket
+connected to the wrong place fails by doing nothing at all: no error, no
+message, just a chat where nobody ever says anything. The class of bug worth
+spending types on is the one that looks like working software.
+
+</Section>
+
+<Section id="rooms">
+
+A direct message room is the two participants' emails, sorted and joined. Both
+sides compute the same name from the same pair without asking anyone, so there
+is no room table, nothing to keep in sync, and nothing to look up before the
+first message. A group room is simply the group's UUID.
+
+Which of the two you are in is decided by the target itself: the gateway runs
+`z.string().uuid()` over it, and a UUID means group while an email means person.
+That leaves one conversation endpoint for both kinds of conversation, and no
+flag the client can get wrong.
+
+Membership is checked on the way in — joining a group room asks the database
+whether you belong to it first — and bans are enforced twice, at join and at
+send, because a socket that joined before the ban is still holding the room.
+Both paths call `socket.leave`, so the check also holds for a connection that
+was already open when the ban landed.
+
+</Section>
+
+<Section id="optimistic">
+
+Sending renders immediately through `useOptimistic`, and the interesting part is
+what happens a moment later: the server echoes the stored message back to the
+whole room, sender included, so the client has to recognize its own words coming
+home. It matches on sender, target and text, swaps the optimistic entry for the
+real one — id, timestamp and all — and separately drops anything whose id it
+already has. Without the first rule your message appears twice; without the
+second it does too, for a different reason.
+
+</Section>
+
+<Section id="events">
+
+Contact requests and groups arrive on their own namespace, in a room named after
+the recipient's user id, so a request lands on someone's screen without anything
+polling for it.
+
+Accepting a request, though, happens over HTTP, and I didn't want the controller
+reaching into a gateway to push the notification. So it emits a domain event,
+`contacts.add` or `group.add`, and the gateway listens with `@OnEvent` and
+translates it into a socket emit. The controller never learns that realtime
+exists, and the gateway could be taken out without a line of it changing.
+
+</Section>
+
+<Section id="sessions">
+
+Passwords are bcrypt, sessions are JWTs issued by Passport, and the guard is
+applied globally with a `@Public()` decorator to opt out — so a new endpoint is
+protected by default and unprotecting it is a visible, deliberate line of code.
+
+On the client the token goes into an `httpOnly` cookie set by a server action,
+never into anything JavaScript can read, and every server-side request goes
+through [Kristall](/kristall), my own HTTP client, which is what attaches it.
+Meanwhile every response the API returns is wrapped by one interceptor into the
+same `{ message, status, data }` envelope, so the client has exactly one shape
+to handle instead of one per endpoint.
+
+</Section>
+
+<Section id="status">
+
+The client tracks Next closely — Next 16, React 19, the React Compiler enabled —
+because a project whose whole purpose is to be copied should be showing people
+the current way of doing things, not the way that was current when it was
+written.
+
+The package's exports map already reserves a second entry point next to
+`./react`: a framework-agnostic one, for the people whose chat isn't a React
+chat. So far that is all it is. The manifest promises it and the implementation
+is the next thing to write.
+
+<RepoLink href="https://github.com/Jared-MB/open-js-chat">
+  github.com/Jared-MB/open-js-chat
+</RepoLink>
+
+</Section>
