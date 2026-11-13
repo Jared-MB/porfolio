@@ -40,7 +40,7 @@ function preferredLocale(request: NextRequest) {
   return DEFAULT_LOCALE;
 }
 
-export function middleware(request: NextRequest) {
+export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   /**
