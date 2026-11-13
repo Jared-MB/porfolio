@@ -7,20 +7,23 @@
     "build": "next build",
     "start": "next start",
     "lint": "biome check",
-    "format": "biome format --write",
+    "format": "biome format --write && prettier --write \"src/**/*.mdx\"",
     "test": "vitest run --passWithNoTests",
     "test:watch": "vitest",
     "diagrams": "for d in src/app/dayos/diagrams/*.mmd; do npx -y @mermaid-js/mermaid-cli@11 -i \"$d\" -o \"public/dayos/$(basename \"$d\" .mmd).svg\" -b transparent; done"
   },
   "dependencies": {
-    "@dayos/core": "0.2.3",
-    "@dayos/next": "0.2.3",
+    "@dayos/core": "0.2.7",
+    "@dayos/next": "0.2.7",
     "@next/mdx": "^16.3.0",
     "clsx": "2.1.1",
     "lucide-react": "1.25.0",
-    "next": "16.2.12",
+    "modern-screenshot": "4.7.0",
+    "motion": "14.6.0",
+    "next": "16.4.3",
     "react": "19.2.4",
     "react-dom": "19.2.4",
+    "react-use-measure": "2.1.7",
     "tailwind-merge": "3.6.0"
   },
   "devDependencies": {
@@ -36,6 +39,7 @@
     "@vitejs/plugin-react": "^6.0.3",
     "babel-plugin-react-compiler": "1.0.0",
     "jsdom": "^29.1.1",
+    "prettier": "^3.9.10",
     "tailwindcss": "^4",
     "typescript": "^5",
     "vitest": "^4.1.10"

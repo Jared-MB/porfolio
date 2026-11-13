@@ -6,5 +6,8 @@
     "source.fixAll.biome": "explicit",
     "source.removeUnusedImports": "explicit"
   },
-  "tailwindCSS.classFunctions": ["cva", "clsx", "tw\\.[a-z-]+", "cn"]
+  "tailwindCSS.classFunctions": ["cva", "clsx", "tw\\.[a-z-]+", "cn"],
+  "[mdx]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode"
+  }
 }
