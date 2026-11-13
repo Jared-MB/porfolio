@@ -1,25 +1,27 @@
 import type { Metadata } from "next";
 import { Geist_Mono, Manrope } from "next/font/google";
+import localFont from "next/font/local";
 import "../globals.css";
 import { RoutedDesktop, WindowRouteProvider } from "@dayos/next";
 import { notFound } from "next/navigation";
 import { AreWePlaying } from "@/components/are-we-playing";
 import { CV } from "@/components/cv";
 import { Dayos } from "@/components/dayos";
+import { Docker } from "@/components/docker";
 import { Documents } from "@/components/documents";
 import { Github } from "@/components/github";
 import { GST } from "@/components/gst";
 import { Home } from "@/components/home";
 import { Kristall } from "@/components/kristall";
-import { LanguageSwitcher } from "@/components/language-switcher";
 import { Linkedin } from "@/components/linkedin";
 import { OpenJSChat } from "@/components/open-js-chat";
 import { RedCross } from "@/components/red-cross";
+import { Settings } from "@/components/settings";
 import { SuspenseFallbackDebugger } from "@/components/sfb";
 import { isLocale, LOCALES, prefixOf } from "@/i18n/config";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { LocaleProvider } from "@/i18n/locale-context";
-import { desktopRoutes } from "@/lib/routes";
+import { desktopRoutes, routes } from "@/lib/routes";
 
 const manropeSans = Manrope({
   variable: "--font-manrope-sans",
@@ -29,6 +31,13 @@ const manropeSans = Manrope({
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
+});
+
+const bonheurRoyale = localFont({
+  src: "../../assets/fonts/bonheur-royale-400.woff2",
+  variable: "--font-bonheur-royale",
+  weight: "400",
+  display: "swap",
 });
 
 /** Dos idiomas conocidos de antemano: el escritorio entero se prerrenderiza. */
@@ -77,7 +86,7 @@ export default async function RootLayout({
   return (
     <html
       lang={locale}
-      className={`${manropeSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${manropeSans.variable} ${geistMono.variable} ${bonheurRoyale.variable} h-full antialiased`}
     >
       <body>
         <LocaleProvider value={{ locale, chrome: t.chrome }}>
@@ -95,8 +104,15 @@ export default async function RootLayout({
               queda enganchada al cursor. dayos marca la interacción con
               `data-interacting` porque una regla sobre descendientes no entra en
               un `style` inline; neutralizarlos es responsabilidad de acá.
+
+              `exitHref` es la raíz del idioma y no el `/` por defecto: el
+              middleware redirige `/` a `/en`, dayos no reconoce esa URL como
+              navegación propia y abre la ventana de inicio al cerrar la última.
             */}
-            <RoutedDesktop className="grid h-dvh max-h-dvh w-full grid-cols-2 grid-rows-2 bg-background p-4 text-foreground [&[data-interacting]_iframe]:pointer-events-none">
+            <RoutedDesktop
+              exitHref={routes(locale).home}
+              className="grid h-dvh max-h-dvh w-full grid-cols-2 grid-rows-2 bg-background p-4 text-foreground [&[data-interacting]_iframe]:pointer-events-none"
+            >
               <div className="grid grid-cols-2 w-fit h-fit gap-4">
                 <Home />
                 <CV />
@@ -117,18 +133,9 @@ export default async function RootLayout({
               </div>
               <div className="ml-auto mt-auto">
                 <Documents />
+                <Settings />
               </div>
-              {/*
-                Fuera de la grilla de cuadrantes: el selector no es un icono del
-                escritorio y no debería empujar a ninguno. El escritorio ya es
-                `relative`, así que se posiciona contra él.
-              */}
-              <div className="-translate-x-1/2 absolute top-4 left-1/2">
-                <LanguageSwitcher
-                  label={t.language.label}
-                  names={{ en: t.language.en, es: t.language.es }}
-                />
-              </div>
+              <Docker />
             </RoutedDesktop>
           </WindowRouteProvider>
         </LocaleProvider>

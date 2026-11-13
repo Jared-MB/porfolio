@@ -28,14 +28,15 @@ export const es: Dictionary = {
     dayos: "DayOS",
     sfb: "Suspense Fallback Debugger",
     areWePlaying: "AreWePlaying?",
+    settings: "Configuración",
   },
 
   home: {
     greeting: "Soy Jared",
     surname: "Muñoz.",
-    role: "Design Engineer y DX.",
+    role: "Design Engineer & Developer Experience.",
     tagline:
-      "Construyo productos que la gente disfruta usar, y con los que los desarrolladores quieren trabajar.",
+      "3 años de experiencia en desarrollo web creando sistemas y herramientas.",
   },
 
   cv: {

@@ -95,6 +95,7 @@
   --color-sidebar-border: hsl(var(--sidebar-border));
   --color-sidebar-ring: hsl(var(--sidebar-ring));
   --font-sans: var(--font-manrope-sans);
+  --font-handwriting: var(--font-bonheur-royale), var(--font-manrope-sans);
 }
 
 p {

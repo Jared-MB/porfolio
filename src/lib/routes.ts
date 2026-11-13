@@ -22,6 +22,7 @@ const PATHS = {
   dayos: "/dayos",
   sfb: "/sfb",
   "are-we-playing": "/are-we-playing",
+  settings: "/settings",
 } as const;
 
 export type RouteKey = keyof typeof PATHS;

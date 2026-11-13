@@ -28,14 +28,15 @@ export const en = {
     dayos: "DayOS",
     sfb: "Suspense Fallback Debugger",
     areWePlaying: "AreWePlaying?",
+    settings: "Settings",
   },
 
   home: {
     greeting: "I'm Jared",
     surname: "Muñoz.",
-    role: "Design Engineer & DX.",
+    role: "Design Engineer & Developer Experience.",
     tagline:
-      "Building products people love to use, and developers want to work with.",
+      "3 years of experience in web development creating systems and tools.",
   },
 
   cv: {
