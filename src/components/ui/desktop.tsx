@@ -24,7 +24,7 @@ export function DesktopIconText({
 }: React.ComponentProps<typeof DIT>) {
   return (
     <DIT
-      className={cn("select-none text-sm text-balance", className)}
+      className={cn("select-none text-sm text-balance text-center", className)}
       {...props}
     />
   );
