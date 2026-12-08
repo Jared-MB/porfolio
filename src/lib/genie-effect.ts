@@ -232,8 +232,8 @@ export function createGenie({
   /** Where the genie starts: 0 over the window, 1 inside the tile. */
   progress: number;
   /**
-   * Hides the real window, synchronously. Runs once the genie's first frame
-   * is drawn over it; the window comes back once the genie lands on it.
+   * Hides the real window, synchronously. Runs once the first `play` draws
+   * the genie over it; the window comes back once the genie lands on it.
    */
   hideSource: () => void;
   /** Plays instead when the window can't be snapshotted or drawn. */
@@ -253,21 +253,30 @@ export function createGenie({
   let generation = 0;
   let destroyed = false;
 
+  // Snapshotting starts right away, but nothing is drawn and the window stays
+  // put until the first `play`: a genie can be created ahead of a click (see
+  // `prepare` in `use-genie-presence.ts`) and thrown away unplayed.
   const ready = (async () => {
     renderer = createGenieRenderer(overlay);
     await snapshot(source, from, renderer);
     if (destroyed) throw new Error("Genie: destroyed while snapshotting");
+  })();
+  // A failed snapshot is handled by `play`, which fades instead.
+  ready.catch(() => {});
 
+  let shown = false;
+  function show() {
+    if (shown) return;
+    shown = true;
     const draw = (latest: number) =>
       renderer?.draw(genieFrame(from, to, latest));
     draw(value.get());
     unsubscribe = value.on("change", draw);
     hideSource();
-  })();
-  // A failed snapshot is handled by `play`, which fades instead.
-  ready.catch(() => {});
+  }
 
   function spring(direction: GenieDirection) {
+    show();
     animation?.stop();
     // Animating the same motion value carries its velocity over.
     animation = interruptibleAnimate(value, PROGRESS_TARGET[direction], {

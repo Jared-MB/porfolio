@@ -17,6 +17,52 @@ import { APP_ICONS } from "./app-icons";
 // captura puede tardar hasta 2s (`SNAPSHOT_TIMEOUT_MS`) más ~0.5s del resorte.
 const GENIE_CLOSE_TIMEOUT_MS = 3000;
 
+// El primer tooltip espera; mientras se recorre el dock, los siguientes salen
+// al instante (y siguen así un rato después de salir del último tile).
+const TOOLTIP_DELAY_MS = 400;
+const TOOLTIP_WARM_MS = 300;
+
+type DockTooltip = { id: string; label: string; x: number; bottom: number };
+
+/** Nombre de la app sobre el tile con hover o foco de teclado. */
+function useDockTooltip() {
+  const [tooltip, setTooltip] = useState<DockTooltip | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const lastHiddenAt = useRef(0);
+  const visible = useRef(false);
+
+  const show = useCallback((id: string, label: string, el: HTMLElement) => {
+    clearTimeout(timer.current);
+    const reveal = () => {
+      // Se mide al mostrarlo: el nav tiene `overflow-hidden` (anima su ancho),
+      // así que el tooltip vive fuera y se posiciona fijo sobre el tile.
+      const rect = el.getBoundingClientRect();
+      visible.current = true;
+      setTooltip({
+        id,
+        label,
+        x: rect.left + rect.width / 2,
+        bottom: window.innerHeight - rect.top + 8,
+      });
+    };
+    const warm =
+      visible.current || Date.now() - lastHiddenAt.current < TOOLTIP_WARM_MS;
+    if (warm) reveal();
+    else timer.current = setTimeout(reveal, TOOLTIP_DELAY_MS);
+  }, []);
+
+  const hide = useCallback(() => {
+    clearTimeout(timer.current);
+    if (visible.current) lastHiddenAt.current = Date.now();
+    visible.current = false;
+    setTooltip(null);
+  }, []);
+
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  return { tooltip, show, hide };
+}
+
 /**
  * `openWindows` más las que acaban de cerrarse, hasta que su genie aterrice.
  * El genie primero fotografía la ventana y recién después anima, así que no
@@ -97,6 +143,10 @@ export function Docker() {
   ]);
 
   const [ref, bounds] = useMeasure();
+  const { tooltip, show, hide } = useDockTooltip();
+  // Si el tile con hover desaparece no llega `pointerleave`.
+  const visibleTooltip =
+    tooltip && docked.includes(tooltip.id) ? tooltip : null;
 
   // El id de una ventana es su href, así que el ícono sale de invertir las
   // rutas. Lo que no coincide es una ventana por documento (`/documents/:file`).
@@ -108,67 +158,116 @@ export function Docker() {
   );
 
   return (
-    <AnimatePresence>
-      {docked.length === 0 ? null : (
-        <motion.nav
-          // Sin medir todavía no hay ancho que animar: el nav se ajusta solo.
-          // `initial={false}` evita que el primer ancho medido crezca desde 0.
-          initial={{
-            opacity: 0,
-            y: -20,
-          }}
-          animate={
-            bounds.width
-              ? { width: bounds.width, y: 0, opacity: 1 }
-              : { y: 0, opacity: 1 }
-          }
-          exit={{
-            y: 20,
-            opacity: 0,
-          }}
-          aria-label="Apps"
-          className="fixed bottom-[max(--spacing(4),env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-40 overflow-hidden rounded-xl bg-background ring-1 ring-border shadow-lg"
-        >
-          <div className="flex w-max items-center gap-1 p-1.5" ref={ref}>
-            {docked.map((id) => {
-              const Icon = APP_ICONS[keyByHref.get(id) ?? "file"];
-              const isActive = desktop.activeWindowId === id;
-              const isMinimized = desktop.minimizedWindows.includes(id);
+    <>
+      <AnimatePresence>
+        {docked.length === 0 ? null : (
+          <motion.nav
+            // Sin medir todavía no hay ancho que animar: el nav se ajusta solo.
+            // `initial={false}` evita que el primer ancho medido crezca desde 0.
+            initial={{
+              opacity: 0,
+              y: -20,
+            }}
+            animate={
+              bounds.width
+                ? { width: bounds.width, y: 0, opacity: 1 }
+                : { y: 0, opacity: 1 }
+            }
+            exit={{
+              y: 20,
+              opacity: 0,
+            }}
+            aria-label="Apps"
+            className="fixed bottom-[max(--spacing(4),env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-40 overflow-hidden rounded-xl bg-background ring-1 ring-border shadow-lg"
+          >
+            <div className="flex w-max items-center gap-1 p-1.5" ref={ref}>
+              {docked.toSorted().map((id) => {
+                const Icon = APP_ICONS[keyByHref.get(id) ?? "file"];
+                const isActive = desktop.activeWindowId === id;
+                const isMinimized = desktop.minimizedWindows.includes(id);
+                const label = desktop.windowNames[id] ?? id;
 
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  aria-label={desktop.windowNames[id] ?? id}
-                  aria-current={isActive || undefined}
-                  data-minimized={isMinimized || undefined}
-                  // Donde aterriza y despega el genie de la ventana.
-                  data-genie-target={id}
-                  onClick={() =>
-                    // Como en macOS: el tile de la ventana al frente la minimiza.
-                    isActive && !isMinimized
-                      ? desktop.closeWindow(id, { keepMounted: true })
-                      : desktop.openWindow(id)
-                  }
-                  className="relative flex size-10 cursor-pointer touch-manipulation items-center justify-center rounded-lg hover:bg-current/10 focus-visible:bg-current/10"
-                >
-                  <Icon className={cn("size-6", isMinimized && "opacity-60")} />
-                  {/* La forma, no solo el color: punto = abierta, raya = minimizada. */}
-                  {(isActive || isMinimized) && (
-                    <span
-                      aria-hidden
-                      className={cn(
-                        "absolute bottom-0.5 rounded-full bg-current",
-                        isMinimized ? "h-0.5 w-3 opacity-60" : "size-1",
-                      )}
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-label={label}
+                    // Solo mouse: en touch el hover queda pegado tras el tap.
+                    onPointerEnter={(event) =>
+                      event.pointerType === "mouse" &&
+                      show(id, label, event.currentTarget)
+                    }
+                    onPointerLeave={hide}
+                    onFocus={(event) =>
+                      event.currentTarget.matches(":focus-visible") &&
+                      show(id, label, event.currentTarget)
+                    }
+                    onBlur={hide}
+                    aria-current={isActive || undefined}
+                    data-minimized={isMinimized || undefined}
+                    // Donde aterriza y despega el genie de la ventana.
+                    data-genie-target={id}
+                    onClick={() => {
+                      hide();
+                      // Como en macOS: el tile de la ventana al frente la minimiza.
+                      isActive && !isMinimized
+                        ? desktop.closeWindow(id, { keepMounted: true })
+                        : desktop.openWindow(id);
+                    }}
+                    className="relative flex size-10 cursor-pointer touch-manipulation items-center justify-center rounded-lg hover:bg-current/10 focus-visible:bg-current/10"
+                  >
+                    <Icon
+                      className={cn("size-6", isMinimized && "opacity-60")}
                     />
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        </motion.nav>
-      )}
-    </AnimatePresence>
+                    {/* La forma, no solo el color: punto = abierta, raya = minimizada. */}
+                    {(isActive || isMinimized) && (
+                      <motion.span
+                        aria-hidden
+                        layout
+                        layoutId={`icon-indicator`}
+                        className={cn(
+                          "absolute bottom-0.5 rounded-full bg-current",
+                          isMinimized ? "h-0.5 w-3 opacity-60" : "size-1",
+                        )}
+                      />
+                    )}
+                    {(isActive || isMinimized) && (
+                      <motion.span
+                        aria-hidden
+                        layout
+                        layoutId={`icon-indicator-${id}`}
+                        className={cn(
+                          "absolute bottom-0.5 rounded-full bg-current",
+                          isMinimized
+                            ? "h-0.5 w-3 opacity-60"
+                            : "opacity-0! size-1",
+                        )}
+                      />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </motion.nav>
+        )}
+      </AnimatePresence>
+      <AnimatePresence>
+        {visibleTooltip && (
+          <motion.div
+            key="dock-tooltip"
+            // El nombre ya es el `aria-label` del botón.
+            aria-hidden
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.12 }}
+            style={{ left: visibleTooltip.x, bottom: visibleTooltip.bottom }}
+            className="pointer-events-none fixed z-50 -translate-x-1/2 whitespace-nowrap rounded-md bg-foreground px-2 py-1 text-xs text-background shadow-md"
+          >
+            {visibleTooltip.label}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </>
   );
 }

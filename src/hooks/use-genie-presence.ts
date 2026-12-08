@@ -1,5 +1,5 @@
 import { type MotionValue, useMotionValue } from "motion/react";
-import { type RefObject, useLayoutEffect, useRef } from "react";
+import { type RefObject, useCallback, useLayoutEffect, useRef } from "react";
 import { createFade } from "@/lib/fade-effect";
 import {
   createGenie,
@@ -52,11 +52,45 @@ function createAnimator(
   });
 }
 
+type PreparedExit = { genie: Genie; rect: DOMRect };
+
+/**
+ * Hands over the exit genie snapshotted ahead of the click, if any. It only
+ * holds while the window hasn't moved or resized since.
+ */
+function takePrepared(
+  preparedRef: RefObject<PreparedExit | null>,
+  element: HTMLElement,
+) {
+  const prepared = preparedRef.current;
+  preparedRef.current = null;
+  if (!prepared) return null;
+  const { x, y, width, height } = element.getBoundingClientRect();
+  const { rect } = prepared;
+  if (
+    rect.x === x &&
+    rect.y === y &&
+    rect.width === width &&
+    rect.height === height
+  ) {
+    return prepared.genie;
+  }
+  prepared.genie.destroy();
+  return null;
+}
+
 /**
  * Plays the genie out of the app's dock tile when the window opens and back
- * into it when it closes or minimizes, then lets DayOS remove the window.
+ * into it when it minimizes, then lets DayOS remove the window. A close is
+ * destructive: nobody wants to watch what they're getting rid of, so the
+ * window goes at once (`instantExit`). The dock still animates its tile out.
  * Flipping direction mid-way picks up from where the genie is, velocity
  * included, instead of starting over.
+ *
+ * Snapshotting the window takes ~100ms, long enough to read as lag between
+ * the click and the genie. So `prepareExit` takes it ahead of time, as soon
+ * as the pointer or focus reaches a close/minimize button, and the click
+ * plays it right away. `discardExit` drops it when they leave unclicked.
  *
  * Returns the window's opacity: pass it to the window's `style`.
  */
@@ -64,24 +98,65 @@ export function useGeniePresence({
   ref,
   appId,
   isPresent,
+  instantExit,
   safeToRemove,
 }: {
   ref: RefObject<HTMLElement | null>;
   appId: string;
   isPresent: boolean;
+  /** Leave without the genie when `isPresent` turns false (a close). */
+  instantExit: boolean;
   safeToRemove: () => void;
-}): MotionValue<number> {
+}): {
+  opacity: MotionValue<number>;
+  prepareExit: () => void;
+  discardExit: () => void;
+} {
   // Hidden from the first render: every window genies in.
   const opacity = useMotionValue(0);
   const animatorRef = useRef<Genie | null>(null);
+  // An exit genie snapshotted ahead of the click, and where the window was.
+  const preparedRef = useRef<PreparedExit | null>(null);
+
+  const discardExit = useCallback(() => {
+    preparedRef.current?.genie.destroy();
+    preparedRef.current = null;
+  }, []);
+
+  const prepareExit = useCallback(() => {
+    const element = ref.current;
+    // Already prepared, or mid-genie: that one carries on instead.
+    if (!element || !isPresent) return;
+    if (preparedRef.current || animatorRef.current) return;
+    preparedRef.current = {
+      genie: createAnimator(element, opacity, appId, "minimize"),
+      rect: element.getBoundingClientRect(),
+    };
+  }, [ref, opacity, appId, isPresent]);
 
   useLayoutEffect(() => {
     const element = ref.current;
     if (!element) return;
 
+    if (!isPresent && instantExit) {
+      // Whatever was playing or prepared stops here: the window just goes.
+      animatorRef.current?.destroy();
+      animatorRef.current = null;
+      discardExit();
+      setOpacity(element, opacity, 0);
+      safeToRemove();
+      window.dispatchEvent(
+        new CustomEvent(GENIE_CLOSED_EVENT, { detail: { appId } }),
+      );
+      return;
+    }
+
     const direction: GenieDirection = isPresent ? "open" : "minimize";
 
     const play = () => {
+      if (!animatorRef.current && direction === "minimize") {
+        animatorRef.current = takePrepared(preparedRef, element);
+      }
       animatorRef.current ??= createAnimator(
         element,
         opacity,
@@ -112,15 +187,16 @@ export function useGeniePresence({
     setOpacity(element, opacity, 0);
     const frame = requestAnimationFrame(play);
     return () => cancelAnimationFrame(frame);
-  }, [ref, opacity, appId, isPresent, safeToRemove]);
+  }, [ref, opacity, appId, isPresent, instantExit, safeToRemove, discardExit]);
 
   useLayoutEffect(
     () => () => {
       animatorRef.current?.destroy();
       animatorRef.current = null;
+      discardExit();
     },
-    [],
+    [discardExit],
   );
 
-  return opacity;
+  return { opacity, prepareExit, discardExit };
 }

@@ -15,7 +15,7 @@ import {
   WindowName as WN,
 } from "@dayos/core";
 import { type HTMLMotionProps, motion, useReducedMotion } from "motion/react";
-import { useRef, useState } from "react";
+import { createContext, useContext, useMemo, useRef, useState } from "react";
 import { useGeniePresence } from "@/hooks/use-genie-presence";
 import { cn } from "@/lib/utils";
 
@@ -24,6 +24,38 @@ import { cn } from "@/lib/utils";
  * componente mergea el `className` que le llegue en vez de descartarlo, así una
  * ventana puntual puede seguir ajustando lo suyo.
  */
+
+/**
+ * Fotografiar la ventana para el genie tarda ~100ms. Minimizar lo pide apenas
+ * el puntero o el foco llegan al botón, así el click anima al instante; si se
+ * van sin clickear, se descarta. Cerrar no lo necesita: no anima.
+ */
+const ExitGenieContext = createContext<{
+  prepareExit: () => void;
+  discardExit: () => void;
+} | null>(null);
+
+function useExitGenieHandlers<T extends React.HTMLAttributes<HTMLElement>>(
+  props: T,
+): T {
+  const exit = useContext(ExitGenieContext);
+  if (!exit) return props;
+  const chain =
+    <E,>(own: ((event: E) => void) | undefined, ours: () => void) =>
+    (event: E) => {
+      own?.(event);
+      ours();
+    };
+  return {
+    ...props,
+    onPointerEnter: chain(props.onPointerEnter, exit.prepareExit),
+    // Táctil no tiene hover: el pointerdown le gana ~100ms al click.
+    onPointerDown: chain(props.onPointerDown, exit.prepareExit),
+    onFocus: chain(props.onFocus, exit.prepareExit),
+    onPointerLeave: chain(props.onPointerLeave, exit.discardExit),
+    onBlur: chain(props.onBlur, exit.discardExit),
+  };
+}
 
 type BodyProps = HTMLMotionProps<"section"> & {
   "data-maximized"?: string;
@@ -34,12 +66,17 @@ function AnimatedWindowBody({ className, ...props }: BodyProps) {
   const { id } = useDesktopApp();
   const { isPresent, safeToRemove } = useWindowPresence();
   const reduceMotion = useReducedMotion();
+  const { minimizedWindows, isInteracting } = useDesktop();
 
-  // Abrir y cerrar hacen un genie desde y hacia el ícono del dock.
-  const opacity = useGeniePresence({
+  // Abrir y minimizar hacen un genie desde y hacia el ícono del dock. Cerrar es
+  // destructivo y no anima la ventana: desaparece al instante (el tile del
+  // dock sí anima su salida). dayos marca la minimizada en el mismo render en
+  // que `isPresent` pasa a `false`, así que se distinguen sin desfase.
+  const { opacity, prepareExit, discardExit } = useGeniePresence({
     ref,
     appId: id,
     isPresent,
+    instantExit: !minimizedWindows.includes(id),
     safeToRemove,
   });
 
@@ -51,7 +88,6 @@ function AnimatedWindowBody({ className, ...props }: BodyProps) {
   // Arrastrar una ventana maximizada la restaura en el mismo render que cambia
   // `isInteracting`, y esa restauración tiene que quedar bajo el cursor. Por
   // eso el layout solo se vuelve a medir fuera de un arrastre.
-  const { isInteracting } = useDesktop();
   const [prevMaximized, setPrevMaximized] = useState(isMaximized);
   const [layoutKey, setLayoutKey] = useState(0);
 
@@ -60,20 +96,30 @@ function AnimatedWindowBody({ className, ...props }: BodyProps) {
     if (!isInteracting) setLayoutKey((key) => key + 1);
   }
 
+  const exit = useMemo(
+    () => ({ prepareExit, discardExit }),
+    [prepareExit, discardExit],
+  );
+
   return (
-    <motion.section
-      {...props}
-      ref={ref}
-      className={cn("h-full overflow-hidden bg-amber-50 shadow-sm", className)}
-      // En px e inline, no `var(--radius-md)`: motion solo corrige la escala
-      // de radios en px durante el FLIP. 6px es `--radius-md`.
-      style={{ ...props.style, opacity, borderRadius: isMaximized ? 0 : 6 }}
-      // Solo maximizar/restaurar anima: arrastrar y redimensionar siguen al
-      // puntero 1:1.
-      layout={!reduceMotion}
-      layoutDependency={layoutKey}
-      transition={{ layout: { duration: 0.24, type: "spring", bounce: 0 } }}
-    />
+    <ExitGenieContext value={exit}>
+      <motion.section
+        {...props}
+        ref={ref}
+        className={cn(
+          "h-full overflow-hidden bg-amber-50 shadow-sm",
+          className,
+        )}
+        // En px e inline, no `var(--radius-md)`: motion solo corrige la escala
+        // de radios en px durante el FLIP. 6px es `--radius-md`.
+        style={{ ...props.style, opacity, borderRadius: isMaximized ? 0 : 6 }}
+        // Solo maximizar/restaurar anima: arrastrar y redimensionar siguen al
+        // puntero 1:1.
+        layout={!reduceMotion}
+        layoutDependency={layoutKey}
+        transition={{ layout: { duration: 0.24, type: "spring", bounce: 0 } }}
+      />
+    </ExitGenieContext>
   );
 }
 
@@ -148,7 +194,8 @@ export function WindowMinimize({
   className,
   ...props
 }: React.ComponentProps<typeof WM>) {
-  return <WM className={cn(actionClassName, className)} {...props} />;
+  const handlers = useExitGenieHandlers(props);
+  return <WM className={cn(actionClassName, className)} {...handlers} />;
 }
 
 export { WindowAction };
