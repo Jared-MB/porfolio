@@ -14,6 +14,7 @@ const nextConfig: NextConfig = {
    */
   experimental: {
     mdxRs: { mdxType: "gfm" },
+    agentUpgrade: "latest",
   },
 };
 
