@@ -3,7 +3,6 @@
 import { DesktopApp } from "@dayos/core";
 import { useWindowRoute } from "@dayos/next";
 import { Minus, Square, X } from "lucide-react";
-import Link from "next/link";
 import { useLocale, useRoute } from "@/i18n/locale-context";
 import { RedCrossIcon } from "./app-icons";
 import { DesktopIcon, DesktopIconText } from "./ui/desktop";
@@ -35,7 +34,7 @@ function RedCrossShell() {
 
   return (
     <>
-      <DesktopIcon render={<Link href={href} />}>
+      <DesktopIcon href={href}>
         <RedCrossIcon className="size-12" label={chrome.redCrossLogo} />
         <DesktopIconText>{chrome.redCross}</DesktopIconText>
       </DesktopIcon>

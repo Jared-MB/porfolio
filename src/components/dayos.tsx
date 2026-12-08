@@ -28,11 +28,12 @@ export function Dayos() {
 
 function DayosShell() {
   const content = useWindowRoute();
+  const href = useRoute("dayos");
   const { chrome } = useLocale();
 
   return (
     <>
-      <DesktopIcon>
+      <DesktopIcon href={href}>
         <FileArchive className="size-12" />
         <DesktopIconText>{chrome.dayos}</DesktopIconText>
       </DesktopIcon>

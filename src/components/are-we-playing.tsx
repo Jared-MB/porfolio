@@ -28,11 +28,12 @@ export function AreWePlaying() {
 
 function AreWePlayingShell() {
   const content = useWindowRoute();
+  const href = useRoute("are-we-playing");
   const { chrome } = useLocale();
 
   return (
     <>
-      <DesktopIcon>
+      <DesktopIcon href={href}>
         <AppWindow className="size-12" />
         <DesktopIconText>{chrome.areWePlaying}</DesktopIconText>
       </DesktopIcon>

@@ -28,11 +28,12 @@ export function SuspenseFallbackDebugger() {
 
 function SuspenseFallbackDebuggerShell() {
   const content = useWindowRoute();
+  const href = useRoute("sfb");
   const { chrome } = useLocale();
 
   return (
     <>
-      <DesktopIcon>
+      <DesktopIcon href={href}>
         <FileArchive className="size-12" />
         <DesktopIconText>{chrome.sfb}</DesktopIconText>
       </DesktopIcon>

@@ -28,11 +28,12 @@ export function OpenJSChat() {
 
 function OpenJSChatShell() {
   const content = useWindowRoute();
+  const href = useRoute("open-js-chat");
   const { chrome } = useLocale();
 
   return (
     <>
-      <DesktopIcon>
+      <DesktopIcon href={href}>
         <AppWindow className="size-12" />
         <DesktopIconText>{chrome.openJsChat}</DesktopIconText>
       </DesktopIcon>

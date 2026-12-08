@@ -29,11 +29,12 @@ export function Home() {
 
 function HomeShell() {
   const content = useWindowRoute();
+  const href = useRoute("home");
   const { chrome } = useLocale();
 
   return (
     <>
-      <DesktopIcon>
+      <DesktopIcon href={href}>
         <FileText className="size-12" />
         <DesktopIconText>{chrome.home}</DesktopIconText>
       </DesktopIcon>

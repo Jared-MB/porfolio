@@ -30,11 +30,12 @@ export function Github() {
 
 function GithubShell() {
   const content = useWindowRoute();
+  const href = useRoute("github");
   const { chrome } = useLocale();
 
   return (
     <>
-      <DesktopIcon>
+      <DesktopIcon href={href}>
         <GithubIcon className="size-12" label={chrome.github} />
         <DesktopIconText>{chrome.github}</DesktopIconText>
       </DesktopIcon>

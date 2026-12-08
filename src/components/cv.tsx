@@ -29,11 +29,12 @@ export function CV() {
 
 function CVShell() {
   const content = useWindowRoute();
+  const href = useRoute("cv");
   const { chrome } = useLocale();
 
   return (
     <>
-      <DesktopIcon>
+      <DesktopIcon href={href}>
         <FileText className="size-12" />
         <DesktopIconText>{chrome.cv}</DesktopIconText>
       </DesktopIcon>

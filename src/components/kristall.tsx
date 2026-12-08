@@ -29,11 +29,12 @@ export function Kristall() {
 
 function KristallShell() {
   const content = useWindowRoute();
+  const href = useRoute("kristall");
   const { chrome } = useLocale();
 
   return (
     <>
-      <DesktopIcon>
+      <DesktopIcon href={href}>
         <KristallIcon className="size-12" label={chrome.kristallLogo} />
         <DesktopIconText>{chrome.kristall}</DesktopIconText>
       </DesktopIcon>

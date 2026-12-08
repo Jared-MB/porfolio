@@ -29,11 +29,12 @@ export function GST() {
 
 function GSTShell() {
   const content = useWindowRoute();
+  const href = useRoute("gst");
   const { chrome } = useLocale();
 
   return (
     <>
-      <DesktopIcon>
+      <DesktopIcon href={href}>
         <GstIcon className="size-12" label={chrome.gstLogo} />
         <DesktopIconText>{chrome.gst}</DesktopIconText>
       </DesktopIcon>

@@ -31,11 +31,12 @@ export function Documents() {
 
 function DocumentsShell() {
   const content = useWindowRoute();
+  const href = useRoute("documents");
   const { chrome } = useLocale();
 
   return (
     <>
-      <DesktopIcon>
+      <DesktopIcon href={href}>
         <Folder className="size-12" />
         <DesktopIconText>{chrome.documents}</DesktopIconText>
       </DesktopIcon>

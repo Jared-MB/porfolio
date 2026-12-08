@@ -29,11 +29,12 @@ export function Settings() {
 
 function SettingsShell() {
   const content = useWindowRoute();
+  const href = useRoute("settings");
   const { chrome } = useLocale();
 
   return (
     <>
-      <DesktopIcon>
+      <DesktopIcon href={href}>
         <SettingsIcon className="size-12" />
         <DesktopIconText>{chrome.settings}</DesktopIconText>
       </DesktopIcon>
