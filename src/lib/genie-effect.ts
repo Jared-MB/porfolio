@@ -195,6 +195,54 @@ function captureScroll(source: HTMLElement) {
   };
 }
 
+/**
+ * modern-screenshot waits for every `<img>` in the window to load before
+ * cloning, up to `timeout`. A lazy image scrolled out of view never loads,
+ * least of all in a window hidden for its genie, so one of those held every
+ * open for the full timeout.
+ *
+ * Unloaded images outside the window's visible area lose their `src` for that
+ * wait: an image without one counts as loaded, and it wouldn't show in the
+ * snapshot anyway. They're cloned like that too, so nothing fetches and
+ * inlines them, and get their sources back once the window is cloned.
+ * Visible ones still loading are waited on as before, so the genie shows them.
+ */
+function skipHiddenUnloadedImages(source: HTMLElement, visible: GenieRect) {
+  const skipped: [HTMLImageElement, string | null, string | null][] = [];
+
+  for (const image of source.querySelectorAll("img")) {
+    if (image.complete) continue;
+    const box = image.getBoundingClientRect();
+    const inView =
+      box.bottom > visible.top &&
+      box.top < visible.bottom &&
+      box.right > visible.left &&
+      box.left < visible.right;
+    if (inView) continue;
+
+    skipped.push([
+      image,
+      image.getAttribute("src"),
+      image.getAttribute("srcset"),
+    ]);
+    image.removeAttribute("srcset");
+    image.removeAttribute("src");
+  }
+
+  let released = false;
+  /** Gives the images their sources back. Safe to call twice. */
+  return function release() {
+    if (released) return;
+    released = true;
+    for (const [image, src, srcset] of skipped) {
+      // `srcset` first: setting `src` starts the load, and it should pick
+      // the right candidate.
+      if (srcset !== null) image.setAttribute("srcset", srcset);
+      if (src !== null) image.setAttribute("src", src);
+    }
+  };
+}
+
 async function snapshot(
   source: HTMLElement,
   rect: GenieRect,
@@ -206,6 +254,7 @@ async function snapshot(
     renderer.maxTextureSize / longestSide,
   );
   const scroll = captureScroll(source);
+  const releaseImages = skipHiddenUnloadedImages(source, rect);
   try {
     const image = await domToCanvas(source, {
       scale,
@@ -213,9 +262,13 @@ async function snapshot(
       // The window may be hidden or mid-maximize when it's captured.
       style: { opacity: "1", transform: "none" },
       onCloneEachNode: scroll.restore,
+      // The whole window is cloned, after the wait for images and before
+      // anything is fetched: the live DOM can have its sources back.
+      onCloneNode: releaseImages,
     });
     renderer.setImage(image);
   } finally {
+    releaseImages();
     scroll.release();
   }
 }

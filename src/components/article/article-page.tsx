@@ -40,7 +40,7 @@ export async function ArticlePage({
 
   return (
     <div className="@container">
-      <div className="mx-auto flex max-w-3xl gap-16 @3xl:max-w-5xl">
+      <div className="mx-auto flex max-w-3xl gap-16 @3xl:max-w-6xl">
         {sections.length > 0 && (
           <TableOfContents sections={sections} label={t.article.onThisPage} />
         )}

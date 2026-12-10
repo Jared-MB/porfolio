@@ -80,12 +80,16 @@ function takePrepared(
 }
 
 /**
- * Plays the genie out of the app's dock tile when the window opens and back
- * into it when it minimizes, then lets DayOS remove the window. A close is
- * destructive: nobody wants to watch what they're getting rid of, so the
- * window goes at once (`instantExit`). The dock still animates its tile out.
- * Flipping direction mid-way picks up from where the genie is, velocity
- * included, instead of starting over.
+ * Plays the genie into the app's dock tile when the window minimizes and back
+ * out of it when it's restored, then lets DayOS hide the window. Opening an
+ * app doesn't genie, as in any OS: a window that mounts open is just there.
+ * Minimizing keeps the window mounted (`keepMounted`), so only a window that
+ * was already mounted sees `isPresent` change, and that's what animates.
+ *
+ * A close is destructive: nobody wants to watch what they're getting rid of,
+ * so the window goes at once (`instantExit`). The dock still animates its
+ * tile out. Flipping direction mid-way picks up from where the genie is,
+ * velocity included, instead of starting over.
  *
  * Snapshotting the window takes ~100ms, long enough to read as lag between
  * the click and the genie. So `prepareExit` takes it ahead of time, as soon
@@ -112,9 +116,17 @@ export function useGeniePresence({
   prepareExit: () => void;
   discardExit: () => void;
 } {
-  // Hidden from the first render: every window genies in.
-  const opacity = useMotionValue(0);
+  // Visible from the first render, server render included: opening doesn't
+  // genie, only restoring from the dock does.
+  const opacity = useMotionValue(isPresent ? 1 : 0);
+  // The last `isPresent` acted on. Starting at the mount's value, the first
+  // run sees no change, and StrictMode's second mount doesn't either.
+  const lastPresentRef = useRef(isPresent);
   const animatorRef = useRef<Genie | null>(null);
+  // A restore waiting a frame to start. In a ref, not the effect's cleanup:
+  // the effect reruns for other deps before that frame, and those reruns
+  // return early without starting another one.
+  const frameRef = useRef(0);
   // An exit genie snapshotted ahead of the click, and where the window was.
   const preparedRef = useRef<PreparedExit | null>(null);
 
@@ -137,6 +149,13 @@ export function useGeniePresence({
   useLayoutEffect(() => {
     const element = ref.current;
     if (!element) return;
+
+    // Only a change animates. The effect also reruns when `instantExit`
+    // flips (restoring takes the window off the minimized list), and that
+    // mustn't start a genie or interrupt one.
+    if (lastPresentRef.current === isPresent) return;
+    lastPresentRef.current = isPresent;
+    cancelAnimationFrame(frameRef.current);
 
     if (!isPresent && instantExit) {
       // Whatever was playing or prepared stops here: the window just goes.
@@ -182,15 +201,15 @@ export function useGeniePresence({
     // Interrupting, or closing: the window is where it is, go now.
     if (animatorRef.current || !isPresent) return play();
 
-    // A fresh open is measured a frame late: DayOS settles its position
-    // after this effect runs. Hidden meanwhile so it doesn't flash in place.
+    // A restore is measured a frame late: DayOS settles its position after
+    // this effect runs. Hidden meanwhile so it doesn't flash in place.
     setOpacity(element, opacity, 0);
-    const frame = requestAnimationFrame(play);
-    return () => cancelAnimationFrame(frame);
+    frameRef.current = requestAnimationFrame(play);
   }, [ref, opacity, appId, isPresent, instantExit, safeToRemove, discardExit]);
 
   useLayoutEffect(
     () => () => {
+      cancelAnimationFrame(frameRef.current);
       animatorRef.current?.destroy();
       animatorRef.current = null;
       discardExit();

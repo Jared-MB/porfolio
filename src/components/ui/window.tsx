@@ -13,6 +13,7 @@ import {
   WindowAction,
   WindowMinimize as WM,
   WindowName as WN,
+  WindowSnapPreview as WSP,
 } from "@dayos/core";
 import { type HTMLMotionProps, motion, useReducedMotion } from "motion/react";
 import { createContext, useContext, useMemo, useRef, useState } from "react";
@@ -58,7 +59,7 @@ function useExitGenieHandlers<T extends React.HTMLAttributes<HTMLElement>>(
 }
 
 type BodyProps = HTMLMotionProps<"section"> & {
-  "data-maximized"?: string;
+  "data-snap"?: "left" | "right" | "full";
 };
 
 function AnimatedWindowBody({ className, ...props }: BodyProps) {
@@ -68,10 +69,11 @@ function AnimatedWindowBody({ className, ...props }: BodyProps) {
   const reduceMotion = useReducedMotion();
   const { minimizedWindows, isInteracting } = useDesktop();
 
-  // Abrir y minimizar hacen un genie desde y hacia el ícono del dock. Cerrar es
-  // destructivo y no anima la ventana: desaparece al instante (el tile del
-  // dock sí anima su salida). dayos marca la minimizada en el mismo render en
-  // que `isPresent` pasa a `false`, así que se distinguen sin desfase.
+  // Minimizar y restaurar hacen un genie hacia y desde el ícono del dock. Abrir
+  // la app no anima, como en cualquier OS: la ventana aparece. Cerrar es
+  // destructivo y tampoco anima la ventana: desaparece al instante (el tile
+  // del dock sí anima su salida). dayos marca la minimizada en el mismo render
+  // en que `isPresent` pasa a `false`, así que se distinguen sin desfase.
   const { opacity, prepareExit, discardExit } = useGeniePresence({
     ref,
     appId: id,
@@ -80,19 +82,21 @@ function AnimatedWindowBody({ className, ...props }: BodyProps) {
     safeToRemove,
   });
 
-  // dayos mueve y redimensiona la caja de `Rnd` en un solo frame al maximizar,
-  // así que no hay nada que interpolar: `layout` mide antes y después del
-  // commit y reproduce la diferencia como transform (FLIP).
-  const isMaximized = props["data-maximized"] !== undefined;
+  // dayos mueve y redimensiona la caja de `Rnd` en un solo frame al acomodar
+  // la ventana (maximizar o a media pantalla), así que no hay nada que
+  // interpolar: `layout` mide antes y después del commit y reproduce la
+  // diferencia como transform (FLIP).
+  const snap = props["data-snap"];
 
-  // Arrastrar una ventana maximizada la restaura en el mismo render que cambia
+  // Arrastrar una ventana acomodada la restaura en el mismo render que cambia
   // `isInteracting`, y esa restauración tiene que quedar bajo el cursor. Por
-  // eso el layout solo se vuelve a medir fuera de un arrastre.
-  const [prevMaximized, setPrevMaximized] = useState(isMaximized);
+  // eso el layout solo se vuelve a medir fuera de un arrastre. Soltarla en un
+  // borde sí anima: dayos la acomoda cuando el arrastre ya terminó.
+  const [prevSnap, setPrevSnap] = useState(snap);
   const [layoutKey, setLayoutKey] = useState(0);
 
-  if (prevMaximized !== isMaximized) {
-    setPrevMaximized(isMaximized);
+  if (prevSnap !== snap) {
+    setPrevSnap(snap);
     if (!isInteracting) setLayoutKey((key) => key + 1);
   }
 
@@ -112,7 +116,7 @@ function AnimatedWindowBody({ className, ...props }: BodyProps) {
         )}
         // En px e inline, no `var(--radius-md)`: motion solo corrige la escala
         // de radios en px durante el FLIP. 6px es `--radius-md`.
-        style={{ ...props.style, opacity, borderRadius: isMaximized ? 0 : 6 }}
+        style={{ ...props.style, opacity, borderRadius: snap ? 0 : 6 }}
         // Solo maximizar/restaurar anima: arrastrar y redimensionar siguen al
         // puntero 1:1.
         layout={!reduceMotion}
@@ -138,7 +142,7 @@ export function WindowHeader({
     <WH
       className={cn(
         "flex cursor-move items-center justify-between rounded-t-md border-b-border bg-primary-foreground p-2",
-        "data-maximized:rounded-none",
+        "data-snap:rounded-none",
         className,
       )}
       {...props}
@@ -199,6 +203,28 @@ export function WindowMinimize({
 }: React.ComponentProps<typeof WM>) {
   const handlers = useExitGenieHandlers(props);
   return <WM className={cn(actionClassName, className)} {...handlers} />;
+}
+
+/**
+ * Dónde cae la ventana que se arrastra contra un borde. dayos la posiciona y la
+ * deja debajo de esa ventana; el aspecto es de acá. Va una sola vez, como
+ * primer hijo del escritorio: su lugar en el DOM es lo que la pone debajo.
+ *
+ * El recuadro de adentro es el que se ve: queda con un margen respecto de la
+ * zona, como en cualquier OS, y es el que anima su entrada desde el centro.
+ */
+export function WindowSnapPreview() {
+  return (
+    <WSP>
+      <div
+        className={cn(
+          "absolute inset-2 rounded-lg border border-primary/60 bg-primary/15 shadow-lg backdrop-blur-sm",
+          "transition-[opacity,scale] duration-200 ease-out starting:scale-95 starting:opacity-0",
+          "motion-reduce:transition-none",
+        )}
+      />
+    </WSP>
+  );
 }
 
 export { WindowAction };
