@@ -9,7 +9,8 @@ import { DesktopIcon, DesktopIconText } from "./ui/desktop";
  */
 export function Linkedin({ label }: { label: string }) {
   return (
-    <DesktopApp>
+    // Sin ventana, pero con id fijo: es la clave de su posición en el escritorio.
+    <DesktopApp id="linkedin">
       <DesktopIcon
         render={
           <Link

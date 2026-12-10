@@ -26,3 +26,14 @@ export const isLocale = (value: unknown): value is Locale =>
  * evitar. Sin reescritura, servidor y navegador ven el mismo pathname.
  */
 export const prefixOf = (locale: Locale) => `/${locale}`;
+
+/**
+ * El inverso de `prefixOf` sobre un href: `/en/github` → `/github`, `/en` → `/`.
+ * Para lo que tiene que ser igual en todos los idiomas aunque el href no lo sea,
+ * como la posición de un ícono del escritorio.
+ */
+export const stripLocale = (href: string) => {
+  const [, first, ...rest] = href.split("/");
+  if (!isLocale(first)) return href;
+  return `/${rest.join("/")}`;
+};

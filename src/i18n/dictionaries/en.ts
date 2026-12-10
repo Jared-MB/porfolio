@@ -29,6 +29,7 @@ export const en = {
     sfb: "Suspense Fallback Debugger",
     areWePlaying: "AreWePlaying?",
     settings: "Settings",
+    resetIcons: "Reset icon positions",
   },
 
   home: {

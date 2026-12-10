@@ -17,10 +17,11 @@ import { OpenJSChat } from "@/components/open-js-chat";
 import { RedCross } from "@/components/red-cross";
 import { Settings } from "@/components/settings";
 import { SuspenseFallbackDebugger } from "@/components/sfb";
-import { TooltipProvider } from "@/components/ui/tooltip";
+import { WindowSnapPreview } from "@/components/ui/window";
 import { isLocale, LOCALES, prefixOf } from "@/i18n/config";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { LocaleProvider } from "@/i18n/locale-context";
+import { bootScript } from "@/lib/icon-positions";
 import { desktopRoutes, routes } from "@/lib/routes";
 
 const timelessSans = localFont({
@@ -85,14 +86,27 @@ export default async function RootLayout({
       lang={locale}
       className={`${timelessSans.variable} ${bonheurRoyale.variable} h-full antialiased`}
     >
+      {/*
+        Los íconos movidos aparecen en su celda desde el primer frame. Sin esto
+        los colocaría React al hidratar y se vería un salto: medido con CPU 4×,
+        ~275 ms en el lugar equivocado y un CLS de 0.049 contra 0.003, a cambio
+        de ~0.5 KB de HTML. Es un `<script>` normal y no `next/script`:
+        `beforeInteractive` no bloquea el primer paint, y esto tiene que correr
+        antes. Si algún día se agrega CSP, necesita su hash en `script-src`.
+      */}
+      <head>
+        <script
+          // biome-ignore lint/security/noDangerouslySetInnerHtml: string propio y constante, sin datos del usuario.
+          dangerouslySetInnerHTML={{ __html: bootScript }}
+        />
+      </head>
       <body>
-        <TooltipProvider>
-          <LocaleProvider value={{ locale, chrome: t.chrome }}>
-            <WindowRouteProvider
-              content={children}
-              routes={desktopRoutes(locale)}
-            >
-              {/*
+        <LocaleProvider value={{ locale, chrome: t.chrome }}>
+          <WindowRouteProvider
+            content={children}
+            routes={desktopRoutes(locale)}
+          >
+            {/*
               El tamaño del escritorio es de la app: dayos solo garantiza que las
               ventanas se posicionen y se recorten contra él.
 
@@ -107,37 +121,38 @@ export default async function RootLayout({
               middleware redirige `/` a `/en`, dayos no reconoce esa URL como
               navegación propia y abre la ventana de inicio al cerrar la última.
             */}
-              <RoutedDesktop
-                exitHref={routes(locale).home}
-                className="grid h-dvh max-h-dvh w-full grid-cols-2 grid-rows-2 bg-background p-4 text-foreground [&[data-interacting]_iframe]:pointer-events-none"
-              >
-                <div className="grid grid-cols-2 w-fit h-fit gap-4">
-                  <Home />
-                  <CV />
-                  <Github />
-                  <Linkedin label={t.chrome.linkedin} />
-                </div>
-                <div className="ml-auto grid grid-cols-2 w-fit h-fit gap-4">
-                  <RedCross />
-                  <GST />
-                  <div />
-                  <Kristall />
-                </div>
-                <div className="mr-auto mt-auto grid grid-cols-2 w-fit h-fit gap-4">
-                  <OpenJSChat />
-                  <Dayos />
-                  <SuspenseFallbackDebugger />
-                  <AreWePlaying />
-                </div>
-                <div className="ml-auto mt-auto">
-                  <Documents />
-                  <Settings />
-                </div>
-                <Docker />
-              </RoutedDesktop>
-            </WindowRouteProvider>
-          </LocaleProvider>
-        </TooltipProvider>
+            <RoutedDesktop
+              exitHref={routes(locale).home}
+              className="grid h-dvh max-h-dvh w-full grid-cols-2 grid-rows-2 bg-background p-4 text-foreground [&[data-interacting]_iframe]:pointer-events-none"
+            >
+              {/* Primero: tiene que quedar antes que las ventanas en el DOM. */}
+              <WindowSnapPreview />
+              <div className="grid grid-cols-2 w-fit h-fit gap-4">
+                <Home />
+                <CV />
+                <Github />
+                <Linkedin label={t.chrome.linkedin} />
+              </div>
+              <div className="ml-auto grid grid-cols-2 w-fit h-fit gap-4">
+                <RedCross />
+                <GST />
+                <div />
+                <Kristall />
+              </div>
+              <div className="mr-auto mt-auto grid grid-cols-2 w-fit h-fit gap-4">
+                <OpenJSChat />
+                <Dayos />
+                <SuspenseFallbackDebugger />
+                <AreWePlaying />
+              </div>
+              <div className="ml-auto mt-auto">
+                <Documents />
+                <Settings />
+              </div>
+              <Docker />
+            </RoutedDesktop>
+          </WindowRouteProvider>
+        </LocaleProvider>
       </body>
     </html>
   );

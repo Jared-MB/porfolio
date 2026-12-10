@@ -29,6 +29,7 @@ export const es: Dictionary = {
     sfb: "Suspense Fallback Debugger",
     areWePlaying: "AreWePlaying?",
     settings: "Configuración",
+    resetIcons: "Restablecer íconos",
   },
 
   home: {
