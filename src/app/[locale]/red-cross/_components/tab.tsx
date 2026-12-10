@@ -1,14 +1,9 @@
 "use client";
 
+import { TabsPanel, TabsTab } from "@ui-sdk/react/tabs";
 import { motion } from "motion/react";
-import { createContext, useContext } from "react";
 
 export type ArticleType = "engineer" | "developer";
-
-export const ArticleContext = createContext<{
-  article: ArticleType;
-  setArticle: (article: ArticleType) => void;
-} | null>(null);
 
 export function TabContent({
   children,
@@ -17,16 +12,11 @@ export function TabContent({
   children: React.ReactNode;
   tag: ArticleType;
 }) {
-  const context = useContext(ArticleContext);
-
-  if (!context)
-    throw new Error("TabContent must be used within ArticleContext");
-
-  const { article } = context;
-
-  if (article !== tag) return null;
-
-  return <div>{children}</div>;
+  return (
+    <TabsPanel value={tag}>
+      <div>{children}</div>
+    </TabsPanel>
+  );
 }
 
 export function TabItem({
@@ -36,28 +26,24 @@ export function TabItem({
   children: React.ReactNode;
   tag: ArticleType;
 }) {
-  const context = useContext(ArticleContext);
-
-  if (!context) throw new Error("TabItem must be used within ArticleContext");
-
-  const { article, setArticle } = context;
-
   return (
-    <li data-active={article === tag} className="group">
-      <button
-        type="button"
-        className="flex flex-col items-start px-8 py-6 hover:bg-muted/15 w-full h-full justify-center"
-        onClick={() => setArticle(tag)}
-      >
-        {children}
-      </button>
-      {article === tag && (
-        <motion.div
-          layoutId="tab-indicator"
-          className="h-px w-full bg-amber-400"
-          style={{ borderRadius: 4 }}
-        />
+    <TabsTab
+      value={tag}
+      className="group relative flex h-full w-full flex-col items-start justify-center px-8 py-6 text-left hover:bg-muted/15"
+    >
+      {(state) => (
+        <>
+          {children}
+          {state.selected && (
+            <motion.span
+              layoutId="tab-indicator"
+              aria-hidden="true"
+              className="absolute inset-x-0 bottom-0 h-px bg-amber-400"
+              style={{ borderRadius: 4 }}
+            />
+          )}
+        </>
       )}
-    </li>
+    </TabsTab>
   );
 }

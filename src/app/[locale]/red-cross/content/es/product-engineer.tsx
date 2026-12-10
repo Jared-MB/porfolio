@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { ImageCompare } from "@/components/ui/image-compare";
 import {
   Tooltip,
   TooltipContent,
@@ -29,9 +30,7 @@ export function ProductEngineer() {
         o{" "}
         <Tooltip>
           <TooltipTrigger className="underline">side effects</TooltipTrigger>
-          <TooltipContent>
-            <p>Efectos secundarios no deseados</p>
-          </TooltipContent>
+          <TooltipContent>Efectos secundarios no deseados</TooltipContent>
         </Tooltip>{" "}
         constantes de los cuales muchos nos enterabamos hasta producción.
       </p>
@@ -134,15 +133,80 @@ export function ProductEngineer() {
         crearon, algunas fueron rediseños de páginas ya existentes mientras que
         muchas otras fueron pensadas desde cero.
       </p>
+      <ImageCompare
+        before={{
+          src: "/vacations-before.avif",
+          alt: "Página de vacaciones antes del rediseño",
+          width: 963,
+          height: 507,
+        }}
+        after={{
+          src: "/vacations-after.avif",
+          alt: "Página de vacaciones después del rediseño",
+          width: 970,
+          height: 469,
+        }}
+        sliderLabel="Comparar página de vacaciones antes y después"
+      />
+      <ImageCompare
+        before={{
+          src: "/vacations-request-before.avif",
+          alt: "Solicitud de vacaciones antes del rediseño",
+          width: 959,
+          height: 643,
+        }}
+        after={{
+          src: "/vacations-request-after.avif",
+          alt: "Solicitud de vacaciones después del rediseño",
+          width: 979,
+          height: 524,
+        }}
+        sliderLabel="Comparar solicitud de vacaciones antes y después"
+      />
       <p>
         El objetivo era crear una interfaz moderna, limpia, accesible y poniendo
         un especial detalle y cuidado en la experiencia de usuario, para ello,
         se tomo como inspiración aplicaciones existentes con estos mismos
-        objetivos, por lo que sitios como Vercel, Linear y Railway fueron clave
-        para desarrollar nuestro propio sistema de diseño, entender que hacian
-        ellos para tener una excelente experiencia de usuario fue importante
-        para saber como podiamos trasladarlo a nuestra aplicación.
+        objetivos, por lo que sitios como{" "}
+        <strong>Vercel, Linear y Railway</strong> fueron clave como gran fuente
+        de inspiración para desarrollar nuestro propio sistema de diseño,{" "}
+        <strong>
+          entender que hacian ellos para tener una excelente experiencia de
+          usuario
+        </strong>{" "}
+        fue importante para saber{" "}
+        <strong>como podiamos trasladarlo a nuestra aplicación</strong>.
       </p>
+      <ImageCompare
+        before={{
+          src: "/vacations-detail-before.avif",
+          alt: "Detalle de vacaciones antes del rediseño",
+          width: 966,
+          height: 510,
+        }}
+        after={{
+          src: "/vacations-detail-after.avif",
+          alt: "Detalle de vacaciones después del rediseño",
+          width: 964,
+          height: 510,
+        }}
+        sliderLabel="Comparar detalle de vacaciones antes y después"
+      />
+      <ImageCompare
+        before={{
+          src: "/requests-before.avif",
+          alt: "Página de solicitudes antes del rediseño",
+          width: 966,
+          height: 510,
+        }}
+        after={{
+          src: "/requests-after.avif",
+          alt: "Página de solicitudes después del rediseño",
+          width: 969,
+          height: 514,
+        }}
+        sliderLabel="Comparar página de solicitudes antes y después"
+      />
       <p>
         Pero crear un sistema de diseño no es tarea fácil, para asegurar un
         diseño consistente a través de todas las páginas y que futuras
