@@ -195,23 +195,32 @@ function captureScroll(source: HTMLElement) {
   };
 }
 
+const HIDDEN_IMAGE_ATTRIBUTE = "data-genie-hidden";
+// What a clone of an image out of view shows: nothing, and already a data URL,
+// so modern-screenshot doesn't fetch anything for it.
+const BLANK_IMAGE =
+  "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+
 /**
- * modern-screenshot waits for every `<img>` in the window to load before
- * cloning, up to `timeout`. A lazy image scrolled out of view never loads,
- * least of all in a window hidden for its genie, so one of those held every
- * open for the full timeout.
+ * Images outside the window's visible area wouldn't show in the snapshot, but
+ * modern-screenshot still fetches every one and inlines it as a data URL. A
+ * `/_next/image` doesn't come out of the HTTP cache for that fetch (it varies
+ * on `Accept`), so a single image below the fold added a download to every
+ * minimize. Their clones get a blank source instead.
  *
- * Unloaded images outside the window's visible area lose their `src` for that
- * wait: an image without one counts as loaded, and it wouldn't show in the
- * snapshot anyway. They're cloned like that too, so nothing fetches and
- * inlines them, and get their sources back once the window is cloned.
- * Visible ones still loading are waited on as before, so the genie shows them.
+ * Unloaded ones also lose their `src` on the live DOM for a moment, because
+ * modern-screenshot waits for every `<img>` to load before cloning, up to
+ * `timeout`. A lazy image scrolled out of view never loads, least of all in a
+ * window hidden for its genie, so one of those held every open for the full
+ * timeout. An image without a source counts as loaded; they get it back once
+ * the window is cloned. Visible ones still loading are waited on as before, so
+ * the genie shows them.
  */
-function skipHiddenUnloadedImages(source: HTMLElement, visible: GenieRect) {
-  const skipped: [HTMLImageElement, string | null, string | null][] = [];
+function skipHiddenImages(source: HTMLElement, visible: GenieRect) {
+  const tagged: HTMLImageElement[] = [];
+  const unloaded: [HTMLImageElement, string | null, string | null][] = [];
 
   for (const image of source.querySelectorAll("img")) {
-    if (image.complete) continue;
     const box = image.getBoundingClientRect();
     const inView =
       box.bottom > visible.top &&
@@ -220,7 +229,11 @@ function skipHiddenUnloadedImages(source: HTMLElement, visible: GenieRect) {
       box.left < visible.right;
     if (inView) continue;
 
-    skipped.push([
+    image.setAttribute(HIDDEN_IMAGE_ATTRIBUTE, "");
+    tagged.push(image);
+    if (image.complete) continue;
+
+    unloaded.push([
       image,
       image.getAttribute("src"),
       image.getAttribute("srcset"),
@@ -230,48 +243,65 @@ function skipHiddenUnloadedImages(source: HTMLElement, visible: GenieRect) {
   }
 
   let released = false;
-  /** Gives the images their sources back. Safe to call twice. */
-  return function release() {
-    if (released) return;
-    released = true;
-    for (const [image, src, srcset] of skipped) {
-      // `srcset` first: setting `src` starts the load, and it should pick
-      // the right candidate.
-      if (srcset !== null) image.setAttribute("srcset", srcset);
-      if (src !== null) image.setAttribute("src", src);
-    }
+  return {
+    /** Blanks a clone of an image out of view. */
+    blank(cloned: Node) {
+      if (!(cloned instanceof HTMLImageElement)) return;
+      if (!cloned.hasAttribute(HIDDEN_IMAGE_ATTRIBUTE)) return;
+      cloned.removeAttribute(HIDDEN_IMAGE_ATTRIBUTE);
+      cloned.removeAttribute("srcset");
+      cloned.src = BLANK_IMAGE;
+    },
+    /** Untags the images and gives them their sources back. Safe twice. */
+    release() {
+      if (released) return;
+      released = true;
+      for (const image of tagged) image.removeAttribute(HIDDEN_IMAGE_ATTRIBUTE);
+      for (const [image, src, srcset] of unloaded) {
+        // `srcset` first: setting `src` starts the load, and it should pick
+        // the right candidate.
+        if (srcset !== null) image.setAttribute("srcset", srcset);
+        if (src !== null) image.setAttribute("src", src);
+      }
+    },
   };
 }
 
 async function snapshot(
   source: HTMLElement,
   rect: GenieRect,
-  renderer: GenieRenderer,
+  maxTextureSize: number,
 ) {
   const longestSide = Math.max(rect.width, rect.height, 1);
-  const scale = Math.min(
-    window.devicePixelRatio,
-    renderer.maxTextureSize / longestSide,
-  );
+  const scale = Math.min(window.devicePixelRatio, maxTextureSize / longestSide);
   const scroll = captureScroll(source);
-  const releaseImages = skipHiddenUnloadedImages(source, rect);
+  const images = skipHiddenImages(source, rect);
   try {
-    const image = await domToCanvas(source, {
+    return await domToCanvas(source, {
       scale,
       timeout: SNAPSHOT_TIMEOUT_MS,
       // The window may be hidden or mid-maximize when it's captured.
       style: { opacity: "1", transform: "none" },
-      onCloneEachNode: scroll.restore,
+      onCloneEachNode: (cloned) => {
+        scroll.restore(cloned);
+        images.blank(cloned);
+      },
       // The whole window is cloned, after the wait for images and before
       // anything is fetched: the live DOM can have its sources back.
-      onCloneNode: releaseImages,
+      onCloneNode: images.release,
     });
-    renderer.setImage(image);
   } finally {
-    releaseImages();
+    images.release();
     scroll.release();
   }
 }
+
+/** A window's snapshot, to warp again without taking it again. */
+export type GenieSnapshot = {
+  image: HTMLCanvasElement;
+  width: number;
+  height: number;
+};
 
 export function createGenie({
   source,
@@ -279,11 +309,20 @@ export function createGenie({
   progress,
   hideSource,
   fallback,
+  cached,
+  onSnapshot,
 }: {
   source: HTMLElement;
   target: Element;
   /** Where the genie starts: 0 over the window, 1 inside the tile. */
   progress: number;
+  /**
+   * A snapshot of the window taken earlier, used instead of taking one if
+   * the window is still that size. Taking one costs hundreds of ms.
+   */
+  cached?: GenieSnapshot | null;
+  /** Receives the snapshot once it's taken, to pass back as `cached`. */
+  onSnapshot?: (snapshot: GenieSnapshot) => void;
   /**
    * Hides the real window, synchronously. Runs once the first `play` draws
    * the genie over it; the window comes back once the genie lands on it.
@@ -311,8 +350,19 @@ export function createGenie({
   // `prepare` in `use-genie-presence.ts`) and thrown away unplayed.
   const ready = (async () => {
     renderer = createGenieRenderer(overlay);
-    await snapshot(source, from, renderer);
+    const reusable =
+      cached &&
+      cached.width === from.width &&
+      cached.height === from.height &&
+      cached;
+    const taken = reusable || {
+      image: await snapshot(source, from, renderer.maxTextureSize),
+      width: from.width,
+      height: from.height,
+    };
     if (destroyed) throw new Error("Genie: destroyed while snapshotting");
+    renderer.setImage(taken.image);
+    if (!reusable) onSnapshot?.(taken);
   })();
   // A failed snapshot is handled by `play`, which fades instead.
   ready.catch(() => {});
