@@ -14,7 +14,10 @@ declare module "*.mdx" {
     description: string;
   };
 
-  /** Opcional: un artículo sin índice no dibuja la navegación. */
+  /**
+   * Opcional: un artículo sin índice no dibuja la navegación. Acá solo se puede
+   * decir `| undefined`; el `?` de verdad está en `ArticleModule`.
+   */
   export const sections: { id: string; title: string }[] | undefined;
 
   const Body: (props: {

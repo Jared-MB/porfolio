@@ -38,6 +38,8 @@ import { Tab, Tabs } from "./tabs";
  * `extra` es para lo que solo un artículo usa — los diagramas de DayOS, por
  * ejemplo —: meterlo acá lo volvería parte del vocabulario de todos.
  */
+export type ArticleComponents = ReturnType<typeof articleComponents>;
+
 export function articleComponents(
   sections: { id: string; title: string }[],
   locale: Locale,

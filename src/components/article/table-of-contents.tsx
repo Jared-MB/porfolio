@@ -16,7 +16,7 @@ type Section = { id: string; title: string };
  * ventana. Si el artículo se renderiza fuera de un escritorio no hay ancestro
  * con scroll propio y `null` — el viewport — es justamente lo correcto.
  */
-function scrollParent(node: Element): Element | null {
+export function scrollParent(node: Element): Element | null {
   for (let el = node.parentElement; el; el = el.parentElement) {
     const { overflowY } = getComputedStyle(el);
     if (overflowY === "auto" || overflowY === "scroll") return el;
@@ -99,7 +99,7 @@ function useActiveSection(sections: Section[]) {
  * ancla igual: antes de hidratar, que es cuando no hay handler, el navegador
  * hace lo suyo, y el enlace se puede copiar.
  */
-function scrollToSection(
+export function scrollToSection(
   event: React.MouseEvent<HTMLAnchorElement>,
   id: string,
 ) {

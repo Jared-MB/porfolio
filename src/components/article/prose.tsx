@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { type Locale, prefixOf } from "@/i18n/config";
+import { cn } from "@/lib/utils";
 
 /**
  * Todo lo que tiene un `className` o un número vive acá, y por eso el artículo
@@ -21,9 +22,20 @@ export function Intro({ children }: { children: React.ReactNode }) {
   return <header className="flex flex-col gap-2">{children}</header>;
 }
 
-export function H1({ children }: { children: React.ReactNode }) {
+export function H1({
+  children,
+  className,
+}: {
+  children: React.ReactNode;
+  className?: string;
+}) {
   return (
-    <h1 className="font-semibold text-2xl text-foreground leading-tight">
+    <h1
+      className={cn(
+        "font-medium text-3xl text-foreground leading-tight",
+        className,
+      )}
+    >
       {children}
     </h1>
   );
