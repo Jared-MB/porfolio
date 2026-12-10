@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "../globals.css";
 import { RoutedDesktop, WindowRouteProvider } from "@dayos/next";
+import { Analytics } from "@vercel/analytics/next";
 import { notFound } from "next/navigation";
 import { AreWePlaying } from "@/components/are-we-playing";
 import { CV } from "@/components/cv";
@@ -153,6 +154,7 @@ export default async function RootLayout({
             </RoutedDesktop>
           </WindowRouteProvider>
         </LocaleProvider>
+        <Analytics />
       </body>
     </html>
   );
