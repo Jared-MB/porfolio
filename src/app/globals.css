@@ -27,7 +27,7 @@
   --chart3: 60 30% 80%;
   --chart4: 50 60% 65%;
   --chart5: 0 80% 50%;
-
+  --window: 60 20% 99%;
   --radius: 0.5rem;
 }
 
@@ -87,6 +87,7 @@
   --color-chart-4: hsl(var(--chart-4));
   --color-chart-5: hsl(var(--chart-5));
   --color-sidebar: hsl(var(--sidebar));
+  --color-window: hsl(var(--window));
   --color-sidebar-foreground: hsl(var(--sidebar-foreground));
   --color-sidebar-primary: hsl(var(--sidebar-primary));
   --color-sidebar-primary-foreground: hsl(var(--sidebar-primary-foreground));
@@ -94,14 +95,17 @@
   --color-sidebar-accent-foreground: hsl(var(--sidebar-accent-foreground));
   --color-sidebar-border: hsl(var(--sidebar-border));
   --color-sidebar-ring: hsl(var(--sidebar-ring));
-  --font-sans: var(--font-manrope-sans);
-  --font-handwriting: var(--font-bonheur-royale), var(--font-manrope-sans);
+  --font-sans: var(--font-timeless-sans);
+  --font-handwriting: var(--font-bonheur-royale), var(--font-timeless-sans);
 }
 
 p {
   text-wrap: pretty;
 }
 
-* {
-  scroll-behavior: smooth;
+/* Solo anima el scroll si quien visita no pidió menos movimiento. */
+@media (prefers-reduced-motion: no-preference) {
+  * {
+    scroll-behavior: smooth;
+  }
 }

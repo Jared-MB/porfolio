@@ -44,9 +44,9 @@ function HomeShell() {
           width: 760,
         }}
       >
-        <WindowHeader>
-          <WindowName>{chrome.home}</WindowName>
-          <WindowActions>
+        <WindowHeader className="bg-window">
+          <WindowName className="text-foreground/70">{chrome.home}</WindowName>
+          <WindowActions className="text-foreground/70!">
             <WindowMinimize>
               <Minus className="size-4" />
             </WindowMinimize>

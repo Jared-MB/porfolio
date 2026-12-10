@@ -107,7 +107,7 @@ function AnimatedWindowBody({ className, ...props }: BodyProps) {
         {...props}
         ref={ref}
         className={cn(
-          "h-full overflow-hidden bg-amber-50 shadow-sm",
+          "group h-full overflow-hidden bg-window shadow-sm",
           className,
         )}
         // En px e inline, no `var(--radius-md)`: motion solo corrige la escala
@@ -137,9 +137,7 @@ export function WindowHeader({
   return (
     <WH
       className={cn(
-        "flex cursor-move items-center justify-between rounded-t-md border-b-border bg-amber-50 p-2",
-        // Antes era `isMaximized && "rounded-none"` adentro de dayos; ahora el
-        // estado viaja como data-attr y el estilo lo resuelve CSS.
+        "flex cursor-move items-center justify-between rounded-t-md border-b-border bg-primary-foreground p-2",
         "data-maximized:rounded-none",
         className,
       )}
@@ -154,7 +152,7 @@ export function WindowName({
 }: React.ComponentProps<typeof WN>) {
   return (
     <WN
-      className={cn("font-medium text-foreground/70 text-sm", className)}
+      className={cn("font-medium text-background text-sm", className)}
       {...props}
     />
   );
@@ -164,17 +162,22 @@ export function WindowActions({
   className,
   ...props
 }: React.ComponentProps<typeof WA>) {
-  return <WA className={cn("flex items-center gap-2", className)} {...props} />;
+  return (
+    <WA
+      className={cn("flex items-center gap-2 text-background", className)}
+      {...props}
+    />
+  );
 }
 
 export function WindowContent({
   className,
   ...props
 }: React.ComponentProps<typeof WCo>) {
-  return <WCo className={cn("p-2", className)} {...props} />;
+  return <WCo className={cn(className)} {...props} />;
 }
 
-const actionClassName = "rounded-md p-1 hover:bg-amber-100/80";
+const actionClassName = "rounded-md p-1 hover:bg-muted/20";
 
 export function WindowExpand({
   className,

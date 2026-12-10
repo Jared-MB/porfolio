@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Geist_Mono, Manrope } from "next/font/google";
 import localFont from "next/font/local";
 import "../globals.css";
 import { RoutedDesktop, WindowRouteProvider } from "@dayos/next";
@@ -18,19 +17,17 @@ import { OpenJSChat } from "@/components/open-js-chat";
 import { RedCross } from "@/components/red-cross";
 import { Settings } from "@/components/settings";
 import { SuspenseFallbackDebugger } from "@/components/sfb";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { isLocale, LOCALES, prefixOf } from "@/i18n/config";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { LocaleProvider } from "@/i18n/locale-context";
 import { desktopRoutes, routes } from "@/lib/routes";
 
-const manropeSans = Manrope({
-  variable: "--font-manrope-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
+const timelessSans = localFont({
+  src: "../../assets/fonts/timeless-sans-vf.woff2",
+  variable: "--font-timeless-sans",
+  weight: "300 800",
+  display: "swap",
 });
 
 const bonheurRoyale = localFont({
@@ -86,15 +83,16 @@ export default async function RootLayout({
   return (
     <html
       lang={locale}
-      className={`${manropeSans.variable} ${geistMono.variable} ${bonheurRoyale.variable} h-full antialiased`}
+      className={`${timelessSans.variable} ${bonheurRoyale.variable} h-full antialiased`}
     >
       <body>
-        <LocaleProvider value={{ locale, chrome: t.chrome }}>
-          <WindowRouteProvider
-            content={children}
-            routes={desktopRoutes(locale)}
-          >
-            {/*
+        <TooltipProvider>
+          <LocaleProvider value={{ locale, chrome: t.chrome }}>
+            <WindowRouteProvider
+              content={children}
+              routes={desktopRoutes(locale)}
+            >
+              {/*
               El tamaño del escritorio es de la app: dayos solo garantiza que las
               ventanas se posicionen y se recorten contra él.
 
@@ -109,36 +107,37 @@ export default async function RootLayout({
               middleware redirige `/` a `/en`, dayos no reconoce esa URL como
               navegación propia y abre la ventana de inicio al cerrar la última.
             */}
-            <RoutedDesktop
-              exitHref={routes(locale).home}
-              className="grid h-dvh max-h-dvh w-full grid-cols-2 grid-rows-2 bg-background p-4 text-foreground [&[data-interacting]_iframe]:pointer-events-none"
-            >
-              <div className="grid grid-cols-2 w-fit h-fit gap-4">
-                <Home />
-                <CV />
-                <Github />
-                <Linkedin label={t.chrome.linkedin} />
-              </div>
-              <div className="ml-auto grid grid-cols-2 w-fit h-fit gap-4">
-                <RedCross />
-                <GST />
-                <div />
-                <Kristall />
-              </div>
-              <div className="mr-auto mt-auto grid grid-cols-2 w-fit h-fit gap-4">
-                <OpenJSChat />
-                <Dayos />
-                <SuspenseFallbackDebugger />
-                <AreWePlaying />
-              </div>
-              <div className="ml-auto mt-auto">
-                <Documents />
-                <Settings />
-              </div>
-              <Docker />
-            </RoutedDesktop>
-          </WindowRouteProvider>
-        </LocaleProvider>
+              <RoutedDesktop
+                exitHref={routes(locale).home}
+                className="grid h-dvh max-h-dvh w-full grid-cols-2 grid-rows-2 bg-background p-4 text-foreground [&[data-interacting]_iframe]:pointer-events-none"
+              >
+                <div className="grid grid-cols-2 w-fit h-fit gap-4">
+                  <Home />
+                  <CV />
+                  <Github />
+                  <Linkedin label={t.chrome.linkedin} />
+                </div>
+                <div className="ml-auto grid grid-cols-2 w-fit h-fit gap-4">
+                  <RedCross />
+                  <GST />
+                  <div />
+                  <Kristall />
+                </div>
+                <div className="mr-auto mt-auto grid grid-cols-2 w-fit h-fit gap-4">
+                  <OpenJSChat />
+                  <Dayos />
+                  <SuspenseFallbackDebugger />
+                  <AreWePlaying />
+                </div>
+                <div className="ml-auto mt-auto">
+                  <Documents />
+                  <Settings />
+                </div>
+                <Docker />
+              </RoutedDesktop>
+            </WindowRouteProvider>
+          </LocaleProvider>
+        </TooltipProvider>
       </body>
     </html>
   );
