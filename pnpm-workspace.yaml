@@ -4,7 +4,5 @@ ignoredBuiltDependencies:
   - sharp
   - unrs-resolver
 minimumReleaseAgeExclude:
-  - '@dayos/core@0.2.3'
-  - '@dayos/next@0.2.3'
-  - '@dayos/core@0.2.8'
-  - '@dayos/next@0.2.8'
+  - '@dayos/core@0.2.10'
+  - '@dayos/next@0.2.10'
