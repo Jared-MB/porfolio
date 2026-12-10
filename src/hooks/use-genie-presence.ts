@@ -5,6 +5,7 @@ import {
   createGenie,
   type Genie,
   type GenieDirection,
+  type GenieSnapshot,
 } from "@/lib/genie-effect";
 
 /**
@@ -14,6 +15,34 @@ import {
  */
 export const GENIE_CLOSED_EVENT = "genie:closed";
 export type GenieClosedEvent = CustomEvent<{ appId: string }>;
+
+// How long the pointer has to rest on a minimize control before the window is
+// snapshotted. Taking one blocks the main thread in chunks of ~50-80ms, so a
+// pointer only passing over the button (say, on its way to maximize) mustn't
+// start one: that stutters whatever animates next.
+const HOVER_INTENT_MS = 100;
+
+const PREPARE_EXIT_EVENT = "genie:prepare-exit";
+const DISCARD_EXIT_EVENT = "genie:discard-exit";
+type ExitEvent = CustomEvent<{ appId: string; soon: boolean }>;
+
+/**
+ * `prepareExit` for a window from outside it: the dock tile minimizes the
+ * window at the front, so it snapshots it ahead of the click just like the
+ * window's own minimize button. `soon` waits for the pointer to rest first.
+ */
+export function prepareGenieExit(appId: string, { soon = false } = {}) {
+  window.dispatchEvent(
+    new CustomEvent(PREPARE_EXIT_EVENT, { detail: { appId, soon } }),
+  );
+}
+
+/** `discardExit` for a window from outside it. */
+export function discardGenieExit(appId: string) {
+  window.dispatchEvent(
+    new CustomEvent(DISCARD_EXIT_EVENT, { detail: { appId, soon: false } }),
+  );
+}
 
 function findDockTile(appId: string) {
   return document.querySelector(`[data-genie-target="${CSS.escape(appId)}"]`);
@@ -37,6 +66,7 @@ function createAnimator(
   opacity: MotionValue<number>,
   appId: string,
   direction: GenieDirection,
+  snapshots: RefObject<GenieSnapshot | null>,
 ): Genie {
   const fade = createFade(opacity);
   const target = findDockTile(appId);
@@ -49,6 +79,10 @@ function createAnimator(
     progress: direction === "open" ? 1 : 0,
     hideSource: () => setOpacity(element, opacity, 0),
     fallback: fade,
+    cached: snapshots.current,
+    onSnapshot: (snapshot) => {
+      snapshots.current = snapshot;
+    },
   });
 }
 
@@ -91,10 +125,16 @@ function takePrepared(
  * tile out. Flipping direction mid-way picks up from where the genie is,
  * velocity included, instead of starting over.
  *
- * Snapshotting the window takes ~100ms, long enough to read as lag between
- * the click and the genie. So `prepareExit` takes it ahead of time, as soon
- * as the pointer or focus reaches a close/minimize button, and the click
- * plays it right away. `discardExit` drops it when they leave unclicked.
+ * Snapshotting the window takes a few hundred ms, long enough to read as lag
+ * between the click and the genie. So `prepareExit` takes it ahead of time,
+ * as soon as the pointer or focus reaches a minimize control (the window's
+ * button or its dock tile), and the click plays it right away.
+ * `prepareExitSoon` waits for the pointer to rest there first, and
+ * `discardExit` drops it when they leave unclicked.
+ *
+ * A minimized window can't change, so its snapshot is kept and the restore
+ * warps that same image instead of taking another one: restoring from the
+ * dock starts at once too. It's dropped once the window is back.
  *
  * Returns the window's opacity: pass it to the window's `style`.
  */
@@ -114,6 +154,7 @@ export function useGeniePresence({
 }): {
   opacity: MotionValue<number>;
   prepareExit: () => void;
+  prepareExitSoon: () => void;
   discardExit: () => void;
 } {
   // Visible from the first render, server render included: opening doesn't
@@ -129,22 +170,57 @@ export function useGeniePresence({
   const frameRef = useRef(0);
   // An exit genie snapshotted ahead of the click, and where the window was.
   const preparedRef = useRef<PreparedExit | null>(null);
+  const intentRef = useRef<ReturnType<typeof setTimeout>>(undefined);
+  // The last snapshot taken, kept while the window is minimized.
+  const snapshotRef = useRef<GenieSnapshot | null>(null);
 
   const discardExit = useCallback(() => {
-    preparedRef.current?.genie.destroy();
+    clearTimeout(intentRef.current);
+    intentRef.current = undefined;
+    if (!preparedRef.current) return;
+    preparedRef.current.genie.destroy();
     preparedRef.current = null;
+    // Taken of a window that stays open: it can change from here on.
+    snapshotRef.current = null;
   }, []);
 
   const prepareExit = useCallback(() => {
+    clearTimeout(intentRef.current);
+    intentRef.current = undefined;
     const element = ref.current;
     // Already prepared, or mid-genie: that one carries on instead.
     if (!element || !isPresent) return;
     if (preparedRef.current || animatorRef.current) return;
+    // A snapshot from before is of whatever the window showed back then.
+    snapshotRef.current = null;
     preparedRef.current = {
-      genie: createAnimator(element, opacity, appId, "minimize"),
+      genie: createAnimator(element, opacity, appId, "minimize", snapshotRef),
       rect: element.getBoundingClientRect(),
     };
   }, [ref, opacity, appId, isPresent]);
+
+  const prepareExitSoon = useCallback(() => {
+    if (intentRef.current !== undefined || preparedRef.current) return;
+    intentRef.current = setTimeout(prepareExit, HOVER_INTENT_MS);
+  }, [prepareExit]);
+
+  useLayoutEffect(() => {
+    const onPrepare = (event: Event) => {
+      const { detail } = event as ExitEvent;
+      if (detail.appId !== appId) return;
+      if (detail.soon) prepareExitSoon();
+      else prepareExit();
+    };
+    const onDiscard = (event: Event) => {
+      if ((event as ExitEvent).detail.appId === appId) discardExit();
+    };
+    window.addEventListener(PREPARE_EXIT_EVENT, onPrepare);
+    window.addEventListener(DISCARD_EXIT_EVENT, onDiscard);
+    return () => {
+      window.removeEventListener(PREPARE_EXIT_EVENT, onPrepare);
+      window.removeEventListener(DISCARD_EXIT_EVENT, onDiscard);
+    };
+  }, [appId, prepareExit, prepareExitSoon, discardExit]);
 
   useLayoutEffect(() => {
     const element = ref.current;
@@ -156,12 +232,16 @@ export function useGeniePresence({
     if (lastPresentRef.current === isPresent) return;
     lastPresentRef.current = isPresent;
     cancelAnimationFrame(frameRef.current);
+    // A snapshot waiting on the pointer to rest is moot now.
+    clearTimeout(intentRef.current);
+    intentRef.current = undefined;
 
     if (!isPresent && instantExit) {
       // Whatever was playing or prepared stops here: the window just goes.
       animatorRef.current?.destroy();
       animatorRef.current = null;
       discardExit();
+      snapshotRef.current = null;
       setOpacity(element, opacity, 0);
       safeToRemove();
       window.dispatchEvent(
@@ -175,12 +255,15 @@ export function useGeniePresence({
     const play = () => {
       if (!animatorRef.current && direction === "minimize") {
         animatorRef.current = takePrepared(preparedRef, element);
+        // Minimizing without a prepared genie needs a fresh snapshot.
+        if (!animatorRef.current) snapshotRef.current = null;
       }
       animatorRef.current ??= createAnimator(
         element,
         opacity,
         appId,
         direction,
+        snapshotRef,
       );
       const animator = animatorRef.current;
 
@@ -190,7 +273,11 @@ export function useGeniePresence({
         setOpacity(element, opacity, isPresent ? 1 : 0);
         animator.destroy();
         animatorRef.current = null;
-        if (isPresent) return;
+        // Back in place, the window can change again.
+        if (isPresent) {
+          snapshotRef.current = null;
+          return;
+        }
         safeToRemove();
         window.dispatchEvent(
           new CustomEvent(GENIE_CLOSED_EVENT, { detail: { appId } }),
@@ -217,5 +304,5 @@ export function useGeniePresence({
     [discardExit],
   );
 
-  return { opacity, prepareExit, discardExit };
+  return { opacity, prepareExit, prepareExitSoon, discardExit };
 }

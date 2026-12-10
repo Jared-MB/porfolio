@@ -5,8 +5,10 @@ import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import useMeasure from "react-use-measure";
 import {
+  discardGenieExit,
   GENIE_CLOSED_EVENT,
   type GenieClosedEvent,
+  prepareGenieExit,
 } from "@/hooks/use-genie-presence";
 import { useLocale } from "@/i18n/locale-context";
 import { type RouteKey, routes } from "@/lib/routes";
@@ -186,6 +188,9 @@ export function Docker() {
                 const isActive = desktop.activeWindowId === id;
                 const isMinimized = desktop.minimizedWindows.includes(id);
                 const label = desktop.windowNames[id] ?? id;
+                // El click la minimiza: se fotografía antes, como desde el
+                // botón de la ventana, para que el genie salga al instante.
+                const minimizes = isActive && !isMinimized;
 
                 return (
                   <button
@@ -197,12 +202,27 @@ export function Docker() {
                       event.pointerType === "mouse" &&
                       show(id, label, event.currentTarget)
                     }
-                    onPointerLeave={hide}
-                    onFocus={(event) =>
-                      event.currentTarget.matches(":focus-visible") &&
-                      show(id, label, event.currentTarget)
+                    // `move` y no `enter`: tras restaurar desde acá el puntero
+                    // sigue encima, y el próximo click vuelve a minimizar.
+                    onPointerMove={() =>
+                      minimizes && prepareGenieExit(id, { soon: true })
                     }
-                    onBlur={hide}
+                    // Táctil no tiene hover: el pointerdown le gana al click.
+                    onPointerDown={() => minimizes && prepareGenieExit(id)}
+                    onPointerLeave={() => {
+                      hide();
+                      discardGenieExit(id);
+                    }}
+                    onFocus={(event) => {
+                      if (minimizes) prepareGenieExit(id);
+                      if (event.currentTarget.matches(":focus-visible")) {
+                        show(id, label, event.currentTarget);
+                      }
+                    }}
+                    onBlur={() => {
+                      hide();
+                      discardGenieExit(id);
+                    }}
                     aria-current={isActive || undefined}
                     data-minimized={isMinimized || undefined}
                     // Donde aterriza y despega el genie de la ventana.
@@ -210,7 +230,7 @@ export function Docker() {
                     onClick={() => {
                       hide();
                       // Como en macOS: el tile de la ventana al frente la minimiza.
-                      isActive && !isMinimized
+                      minimizes
                         ? desktop.closeWindow(id, { keepMounted: true })
                         : desktop.openWindow(id);
                     }}

@@ -27,12 +27,14 @@ import { cn } from "@/lib/utils";
  */
 
 /**
- * Fotografiar la ventana para el genie tarda ~100ms. Minimizar lo pide apenas
- * el puntero o el foco llegan al botón, así el click anima al instante; si se
- * van sin clickear, se descarta. Cerrar no lo necesita: no anima.
+ * Fotografiar la ventana para el genie tarda unos cientos de ms. Minimizar lo
+ * pide apenas el foco llega al botón, o el puntero se detiene sobre él, así el
+ * click anima al instante; si se van sin clickear, se descarta. Cerrar no lo
+ * necesita: no anima.
  */
 const ExitGenieContext = createContext<{
   prepareExit: () => void;
+  prepareExitSoon: () => void;
   discardExit: () => void;
 } | null>(null);
 
@@ -49,7 +51,9 @@ function useExitGenieHandlers<T extends React.HTMLAttributes<HTMLElement>>(
     };
   return {
     ...props,
-    onPointerEnter: chain(props.onPointerEnter, exit.prepareExit),
+    // Con espera: el puntero que solo cruza el botón (rumbo a maximizar) no
+    // tiene que fotografiar la ventana, que traba el hilo principal.
+    onPointerEnter: chain(props.onPointerEnter, exit.prepareExitSoon),
     // Táctil no tiene hover: el pointerdown le gana ~100ms al click.
     onPointerDown: chain(props.onPointerDown, exit.prepareExit),
     onFocus: chain(props.onFocus, exit.prepareExit),
@@ -74,13 +78,14 @@ function AnimatedWindowBody({ className, ...props }: BodyProps) {
   // destructivo y tampoco anima la ventana: desaparece al instante (el tile
   // del dock sí anima su salida). dayos marca la minimizada en el mismo render
   // en que `isPresent` pasa a `false`, así que se distinguen sin desfase.
-  const { opacity, prepareExit, discardExit } = useGeniePresence({
-    ref,
-    appId: id,
-    isPresent,
-    instantExit: !minimizedWindows.includes(id),
-    safeToRemove,
-  });
+  const { opacity, prepareExit, prepareExitSoon, discardExit } =
+    useGeniePresence({
+      ref,
+      appId: id,
+      isPresent,
+      instantExit: !minimizedWindows.includes(id),
+      safeToRemove,
+    });
 
   // dayos mueve y redimensiona la caja de `Rnd` en un solo frame al acomodar
   // la ventana (maximizar o a media pantalla), así que no hay nada que
@@ -101,8 +106,8 @@ function AnimatedWindowBody({ className, ...props }: BodyProps) {
   }
 
   const exit = useMemo(
-    () => ({ prepareExit, discardExit }),
-    [prepareExit, discardExit],
+    () => ({ prepareExit, prepareExitSoon, discardExit }),
+    [prepareExit, prepareExitSoon, discardExit],
   );
 
   return (
