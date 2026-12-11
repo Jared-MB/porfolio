@@ -3,6 +3,22 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/*
+  El portafolio en un teléfono: pantalla de inicio y apps a pantalla completa.
+  Es el mismo tamaño que `stackBelow` del escritorio en el layout (768×512):
+  DayOS apila las ventanas y esto pinta lo que es del portafolio (esquinas,
+  área segura, controles, la cuadrícula de inicio). Si cambia uno, cambia el
+  otro.
+
+  En bloque y no en la forma corta `phone (@media …)`: esa separa por comas y
+  tomaría la segunda condición como un selector.
+*/
+@custom-variant phone {
+  @media (width < 48rem), (height < 32rem) {
+    @slot;
+  }
+}
+
 :root {
   --background: 60 30% 95%;
   --foreground: 30 10% 20%;

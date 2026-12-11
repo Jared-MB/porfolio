@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import "../globals.css";
 import { RoutedDesktop, WindowRouteProvider } from "@dayos/next";
@@ -38,6 +38,14 @@ const bonheurRoyale = localFont({
   weight: "400",
   display: "swap",
 });
+
+/**
+ * `cover` para que la pantalla de inicio y las apps lleguen hasta los bordes en
+ * un teléfono con notch; el contenido se aparta con `env(safe-area-inset-*)`.
+ */
+export const viewport: Viewport = {
+  viewportFit: "cover",
+};
 
 /** Dos idiomas conocidos de antemano: el escritorio entero se prerrenderiza. */
 export function generateStaticParams() {
@@ -124,29 +132,39 @@ export default async function RootLayout({
             */}
             <RoutedDesktop
               exitHref={routes(locale).home}
-              className="grid h-dvh max-h-dvh w-full grid-cols-2 grid-rows-2 bg-background p-4 text-foreground [&[data-interacting]_iframe]:pointer-events-none"
+              // En teléfono las apps se apilan a pantalla completa y `exitHref`
+              // es la pantalla de inicio. El mismo tamaño que la variante
+              // `phone` de `globals.css`.
+              stackBelow={{ width: 768, height: 512 }}
+              className={[
+                "grid h-dvh max-h-dvh w-full grid-cols-2 grid-rows-2 bg-background p-4 text-foreground [&[data-interacting]_iframe]:pointer-events-none",
+                // En teléfono, una pantalla de inicio: los grupos se disuelven
+                // (`contents`) y todos los íconos caen en la misma cuadrícula.
+                "phone:grid-cols-4 phone:grid-rows-none phone:content-start phone:justify-items-center phone:gap-x-2 phone:gap-y-4",
+                "phone:pt-[max(--spacing(4),env(safe-area-inset-top))] phone:pr-[max(--spacing(4),env(safe-area-inset-right))] phone:pb-[max(--spacing(4),env(safe-area-inset-bottom))] phone:pl-[max(--spacing(4),env(safe-area-inset-left))]",
+              ].join(" ")}
             >
               {/* Primero: tiene que quedar antes que las ventanas en el DOM. */}
               <WindowSnapPreview />
-              <div className="grid grid-cols-2 w-fit h-fit gap-4">
+              <div className="grid grid-cols-2 w-fit h-fit gap-4 phone:contents">
                 <Home />
                 <CV />
                 <Github />
                 <Linkedin label={t.chrome.linkedin} />
               </div>
-              <div className="ml-auto grid grid-cols-2 w-fit h-fit gap-4">
+              <div className="ml-auto grid grid-cols-2 w-fit h-fit gap-4 phone:contents">
                 <RedCross />
                 <GST />
-                <div />
+                <div className="phone:hidden" />
                 <Kristall />
               </div>
-              <div className="mr-auto mt-auto grid grid-cols-2 w-fit h-fit gap-4">
+              <div className="mr-auto mt-auto grid grid-cols-2 w-fit h-fit gap-4 phone:contents">
                 <OpenJSChat />
                 <Dayos />
                 <SuspenseFallbackDebugger />
                 <AreWePlaying />
               </div>
-              <div className="ml-auto mt-auto">
+              <div className="ml-auto mt-auto phone:contents">
                 <Documents />
                 <Settings />
               </div>

@@ -3,6 +3,7 @@
 import {
   DesktopIcon as DI,
   DesktopIconText as DIT,
+  useDesktop,
   useDesktopApp,
 } from "@dayos/core";
 import Link from "next/link";
@@ -68,7 +69,8 @@ export function DesktopIcon({
   style,
   ...props
 }: DesktopIconProps) {
-  const { id } = useDesktopApp();
+  const { id, open } = useDesktopApp();
+  const { isStacked } = useDesktop();
   const key = stripLocale(id);
   const cells = useIconPositions();
   const cell = cells[key];
@@ -99,6 +101,9 @@ export function DesktopIcon({
   const onPointerDown = (event: React.PointerEvent<HTMLElement>) => {
     suppressClick.current = false;
     if (event.button !== 0 || !event.isPrimary) return;
+    // Apilados (teléfono), los íconos son una pantalla de inicio fija: el dedo
+    // hace scroll o toca, no arrastra.
+    if (isStacked) return;
     const icon = event.currentTarget;
 
     const state: Drag = {
@@ -195,13 +200,18 @@ export function DesktopIcon({
     <div
       ref={wrapperRef}
       data-icon-key={key}
-      className="shrink-0"
+      // En teléfono el tamaño fijo (inline) cede a la columna de la cuadrícula.
+      className="shrink-0 phone:h-auto! phone:w-full!"
       style={{ width: ICON_W, height: ICON_H }}
     >
       <DI
         data-desktop-icon=""
         className={cn(
           "relative flex cursor-pointer touch-none *:shrink-0 select-none flex-col items-center justify-center gap-1 rounded-md p-1 hover:bg-current/10 focus-visible:bg-current/10 data-dragging:cursor-grabbing data-dragging:bg-current/10",
+          // `static!` ignora la celda guardada (inline o del `<style>` del
+          // arranque) sin borrarla: de vuelta en escritorio, el ícono vuelve a
+          // ella. Sin `touch-none`, el dedo puede hacer scroll sobre los íconos.
+          "phone:static! phone:h-auto! phone:w-full! phone:touch-manipulation phone:py-2",
           className,
         )}
         style={{
@@ -236,6 +246,12 @@ export function DesktopIcon({
           suppressClick.current = false;
           event.preventDefault();
           event.stopPropagation();
+        }}
+        onClick={() => {
+          // Apilados, la URL de inicio es la pantalla de inicio y su ventana
+          // ("sobre mí") no se abre desde la URL: el link a la URL en la que ya
+          // se está no navega, así que el toque la abre directamente.
+          if (isStacked && href === window.location.pathname) open();
         }}
         {...props}
       />
@@ -376,7 +392,10 @@ export function DesktopIconText({
 }: React.ComponentProps<typeof DIT>) {
   return (
     <DIT
-      className={cn("select-none text-sm text-balance text-center", className)}
+      className={cn(
+        "select-none text-sm text-balance text-center phone:line-clamp-2 phone:text-xs",
+        className,
+      )}
       {...props}
     />
   );

@@ -71,7 +71,10 @@ function useDockTooltip() {
  * hay una duración fija que esperar: el tile (y con él el dock entero, si era
  * la última ventana) se queda hasta `GENIE_CLOSED_EVENT`.
  */
-function useDockedWindows(openWindows: string[]) {
+function useDockedWindows(
+  openWindows: string[],
+  windowNames: Record<string, string>,
+) {
   const [closing, setClosing] = useState<string[]>([]);
   const [previous, setPrevious] = useState(openWindows);
 
@@ -130,19 +133,29 @@ function useDockedWindows(openWindows: string[]) {
     };
   }, []);
 
-  return [...openWindows, ...closing.filter((id) => !openWindows.includes(id))];
+  // Solo se espera a una ventana que sigue montada, que es la que tiene nombre
+  // (dayos lo borra al desmontarla). Una ventana de archivo se desmonta en el
+  // acto al cerrarla (`useDynamicWindows` solo devuelve las abiertas), nunca
+  // avisa que terminó, y su tile quedaba en el dock hasta el temporizador.
+  return [
+    ...openWindows,
+    ...closing.filter((id) => !openWindows.includes(id) && id in windowNames),
+  ];
 }
 
 export function Docker() {
   const desktop = useDesktop();
   const { locale } = useLocale();
   // Las minimizadas siguen en el dock: ahí aterriza su genie y desde ahí vuelven.
-  const docked = useDockedWindows([
-    ...desktop.openWindows,
-    ...desktop.minimizedWindows.filter(
-      (id) => !desktop.openWindows.includes(id),
-    ),
-  ]);
+  const docked = useDockedWindows(
+    [
+      ...desktop.openWindows,
+      ...desktop.minimizedWindows.filter(
+        (id) => !desktop.openWindows.includes(id),
+      ),
+    ],
+    desktop.windowNames,
+  );
 
   const [ref, bounds] = useMeasure();
   const { tooltip, show, hide } = useDockTooltip();
@@ -180,7 +193,8 @@ export function Docker() {
               opacity: 0,
             }}
             aria-label="Apps"
-            className="fixed bottom-[max(--spacing(4),env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-40 overflow-hidden rounded-xl bg-background ring-1 ring-border shadow-lg"
+            // En teléfono se ve una app a la vez y no se minimiza: sin dock.
+            className="phone:hidden fixed bottom-[max(--spacing(4),env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-40 overflow-hidden rounded-xl bg-background ring-1 ring-border shadow-lg"
           >
             <div className="flex w-max items-center gap-1 p-1.5" ref={ref}>
               {docked.toSorted().map((id) => {

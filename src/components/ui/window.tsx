@@ -117,6 +117,8 @@ function AnimatedWindowBody({ className, ...props }: BodyProps) {
         ref={ref}
         className={cn(
           "group h-full overflow-hidden bg-window shadow-sm",
+          // El radio va inline (abajo), así que en teléfono hace falta `!`.
+          "phone:rounded-none! phone:shadow-none",
           className,
         )}
         // En px e inline, no `var(--radius-md)`: motion solo corrige la escala
@@ -148,6 +150,7 @@ export function WindowHeader({
       className={cn(
         "flex cursor-move items-center justify-between rounded-t-md border-b-border bg-primary-foreground p-2",
         "data-snap:rounded-none",
+        "phone:cursor-auto phone:rounded-none phone:pt-[max(--spacing(2),env(safe-area-inset-top))]",
         className,
       )}
       {...props}
@@ -183,7 +186,15 @@ export function WindowContent({
   className,
   ...props
 }: React.ComponentProps<typeof WCo>) {
-  return <WCo className={cn(className)} {...props} />;
+  return (
+    <WCo
+      className={cn(
+        "phone:overscroll-contain phone:pb-[env(safe-area-inset-bottom)]",
+        className,
+      )}
+      {...props}
+    />
+  );
 }
 
 const actionClassName = "rounded-md p-1 hover:bg-muted/20";
@@ -192,14 +203,27 @@ export function WindowExpand({
   className,
   ...props
 }: React.ComponentProps<typeof WE>) {
-  return <WE className={cn(actionClassName, className)} {...props} />;
+  // En teléfono la app ya ocupa toda la pantalla: no hay qué maximizar.
+  return (
+    <WE className={cn(actionClassName, "phone:hidden", className)} {...props} />
+  );
 }
 
 export function WindowClose({
   className,
   ...props
 }: React.ComponentProps<typeof WC>) {
-  return <WC className={cn(actionClassName, className)} {...props} />;
+  // El único control en teléfono: 44px de objetivo para el dedo.
+  return (
+    <WC
+      className={cn(
+        actionClassName,
+        "phone:inline-flex phone:size-11 phone:items-center phone:justify-center",
+        className,
+      )}
+      {...props}
+    />
+  );
 }
 
 export function WindowMinimize({
@@ -207,7 +231,13 @@ export function WindowMinimize({
   ...props
 }: React.ComponentProps<typeof WM>) {
   const handlers = useExitGenieHandlers(props);
-  return <WM className={cn(actionClassName, className)} {...handlers} />;
+  // Sin dock en teléfono, minimizar dejaría la app sin forma de volver.
+  return (
+    <WM
+      className={cn(actionClassName, "phone:hidden", className)}
+      {...handlers}
+    />
+  );
 }
 
 /**

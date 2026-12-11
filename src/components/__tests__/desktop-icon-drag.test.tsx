@@ -29,13 +29,27 @@ function mockLayout(desktop: HTMLElement) {
     },
   );
   HTMLElement.prototype.setPointerCapture = () => {};
-  window.matchMedia = (() => ({ matches: true })) as never;
 }
 
-function renderIcon(id = "/en/github") {
+/**
+ * Movimiento reducido (el encaje no anima) y, salvo que se pida, un viewport de
+ * escritorio. Antes de montar: el escritorio pregunta si apila al renderizar.
+ */
+function mockMatchMedia({ phone = false } = {}) {
+  window.matchMedia = ((query: string) => ({
+    matches: query.includes("max-width")
+      ? phone
+      : query.includes("reduced-motion"),
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  })) as never;
+}
+
+function renderIcon(id = "/en/github", { phone = false } = {}) {
   const onClick = vi.fn();
+  mockMatchMedia({ phone });
   render(
-    <Desktop data-testid="desktop">
+    <Desktop data-testid="desktop" stackBelow={768}>
       {/* biome-ignore lint/a11y/noStaticElementInteractions: solo espía si el clic burbujea. */}
       {/* biome-ignore lint/a11y/useKeyWithClickEvents: ídem. */}
       <div onClick={onClick}>
@@ -90,6 +104,18 @@ describe("DesktopIcon drag", () => {
     expect(icon.style.position).toBe("absolute");
     expect(icon.hasAttribute("data-dragging")).toBe(false);
     expect(onClick).not.toHaveBeenCalled();
+  });
+
+  test("on a phone the icon doesn't drag and a tap still opens it", () => {
+    const { icon, onClick } = renderIcon("/en/github", { phone: true });
+    drag(icon, 250, 130);
+    expect(icon.hasAttribute("data-dragging")).toBe(false);
+    expect(icon.style.transform).toBe("");
+    fireEvent.pointerUp(icon, { ...pointer, clientX: 250, clientY: 130 });
+    fireEvent.click(icon);
+
+    expect(stored()).toEqual({});
+    expect(onClick).toHaveBeenCalledOnce();
   });
 
   test("a move under the threshold is still a click", () => {
