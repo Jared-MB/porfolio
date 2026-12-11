@@ -9,11 +9,11 @@ importers:
   .:
     dependencies:
       '@dayos/core':
-        specifier: 0.2.10
-        version: 0.2.10(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+        specifier: 0.2.11
+        version: 0.2.11(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
       '@dayos/next':
-        specifier: 0.2.10
-        version: 0.2.10(@dayos/core@0.2.10(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(next@16.5.1(@types/node@20.19.43)(babel-plugin-react-compiler@1.0.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+        specifier: 0.2.11
+        version: 0.2.11(@dayos/core@0.2.11(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(next@16.5.1(@types/node@20.19.43)(babel-plugin-react-compiler@1.0.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
       '@next/mdx':
         specifier: ^16.3.0
         version: 16.5.1
@@ -241,16 +241,16 @@ packages:
     resolution: {integrity: sha512-gdkFe/Z4KU1q8Y5S3GYScXGcOnO56dgWwIs5+97Ij1VIKISItOIUlCXUq4VLbdnRclF+SSQ49sLsn3KeV111AA==}
     engines: {node: '>=20.19.0'}
 
-  '@dayos/core@0.2.10':
-    resolution: {integrity: sha512-u6PotXAtV1IGe1vtIp0hslzEyuok8EEywRp9dBL+uPfDEnh2GcL3LE8C1vUd267xj2odOC3F2AO6ZbysrU8a3w==}
+  '@dayos/core@0.2.11':
+    resolution: {integrity: sha512-pdIiw2d+0UpzBw3JpRVYWSN9LMpEIH9nQOVoGc5bXIb3fhihlevvrP0+cRIR27s39nMJ80DWFh0CHWHFEW+cHA==}
     peerDependencies:
       react: ^19.0.0
       react-dom: ^19.0.0
 
-  '@dayos/next@0.2.10':
-    resolution: {integrity: sha512-kLqJMRHQ8E4/URDYFe6k3mVWIABMDpl3/yIwTYBkpxL4uRgUvCtmie3bz3ZrU+ozvrldYkcXcTqMuqKh+EoOCA==}
+  '@dayos/next@0.2.11':
+    resolution: {integrity: sha512-NIh5stCC5pI8CTjJPCYZ+/kDEWuwDFyHqQLS7gpz+YGPenl53ecSwXHwgq4WMaKBPjGWcj0Yvo8+YqLxDbhWHA==}
     peerDependencies:
-      '@dayos/core': ^0.2.10
+      '@dayos/core': ^0.2.11
       next: ^16.0.0
       react: ^19.0.0
       react-dom: ^19.0.0
@@ -2100,16 +2100,16 @@ snapshots:
 
   '@csstools/css-tokenizer@4.0.3': {}
 
-  '@dayos/core@0.2.10(react-dom@19.2.4(react@19.2.4))(react@19.2.4)':
+  '@dayos/core@0.2.11(react-dom@19.2.4(react@19.2.4))(react@19.2.4)':
     dependencies:
       clsx: 2.1.1
       react: 19.2.4
       react-dom: 19.2.4(react@19.2.4)
       tailwind-merge: 3.6.0
 
-  '@dayos/next@0.2.10(@dayos/core@0.2.10(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(next@16.5.1(@types/node@20.19.43)(babel-plugin-react-compiler@1.0.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(react-dom@19.2.4(react@19.2.4))(react@19.2.4)':
+  '@dayos/next@0.2.11(@dayos/core@0.2.11(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(next@16.5.1(@types/node@20.19.43)(babel-plugin-react-compiler@1.0.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(react-dom@19.2.4(react@19.2.4))(react@19.2.4)':
     dependencies:
-      '@dayos/core': 0.2.10(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+      '@dayos/core': 0.2.11(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
       next: 16.5.1(@types/node@20.19.43)(babel-plugin-react-compiler@1.0.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
       react: 19.2.4
       react-dom: 19.2.4(react@19.2.4)
