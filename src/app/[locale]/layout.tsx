@@ -25,10 +25,23 @@ import { LocaleProvider } from "@/i18n/locale-context";
 import { bootScript } from "@/lib/icon-positions";
 import { desktopRoutes, routes } from "@/lib/routes";
 
+// El mismo VF trae los ejes `wght` e `ital`. Se declara dos veces, una por
+// estilo, para que `font-style: italic` use la cursiva real y el navegador no
+// la fabrique inclinando las letras.
 const timelessSans = localFont({
-  src: "../../assets/fonts/timeless-sans-vf.woff2",
+  src: [
+    {
+      path: "../../assets/fonts/timeless-sans-vf.woff2",
+      weight: "300 800",
+      style: "normal",
+    },
+    {
+      path: "../../assets/fonts/timeless-sans-vf.woff2",
+      weight: "300 800",
+      style: "italic",
+    },
+  ],
   variable: "--font-timeless-sans",
-  weight: "300 800",
   display: "swap",
 });
 

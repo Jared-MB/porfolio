@@ -120,6 +120,16 @@ p {
   text-wrap: pretty;
 }
 
+/*
+  Timeless Sans trae la cursiva como eje `ital` (0–100), no como un archivo
+  aparte, y `font-style: italic` no lo mueve solo. Sin esto saldría vertical.
+*/
+em,
+i,
+.italic {
+  font-variation-settings: "ital" 100;
+}
+
 /* Solo anima el scroll si quien visita no pidió menos movimiento. */
 @media (prefers-reduced-motion: no-preference) {
   * {
