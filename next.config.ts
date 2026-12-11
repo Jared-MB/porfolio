@@ -4,7 +4,7 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   /* config options here */
   reactCompiler: true,
-  allowedDevOrigins: ["192.168.1.193"],
+  allowedDevOrigins: ["192.168.1.198"],
   /**
    * `mdxRs` es el compilador de MDX en Rust, el que entiende Turbopack. No
    * acepta plugins de remark ni de rehype — son funciones JS y la config cruza
