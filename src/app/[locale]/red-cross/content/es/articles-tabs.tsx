@@ -1,6 +1,6 @@
 "use client";
 
-import { Tabs, TabsList } from "@ui-sdk/react/tabs";
+import { TabsList } from "@ui-sdk/react/tabs";
 import { OnThisPage } from "@/components/article/on-this-page";
 import { Separator } from "@/components/ui/separator";
 import { JobDuration, JobTitle } from "../../_components/job";
@@ -9,7 +9,7 @@ import { ProductEngineer } from "./product-engineer";
 
 export function ArticlesTabs() {
   return (
-    <Tabs defaultValue="engineer">
+    <>
       <TabsList
         aria-label="Etapas en la Cruz Roja"
         className="grid grid-cols-2"
@@ -34,6 +34,6 @@ export function ArticlesTabs() {
           </div>
         </TabContent>
       </OnThisPage>
-    </Tabs>
+    </>
   );
 }
