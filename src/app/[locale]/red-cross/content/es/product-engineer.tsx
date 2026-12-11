@@ -1,4 +1,6 @@
 import Image from "next/image";
+import Link from "next/link";
+import { Handwriting, Quote } from "@/components/article/prose";
 import { ImageCompare } from "@/components/ui/image-compare";
 import {
   Tooltip,
@@ -214,6 +216,76 @@ export function ProductEngineer() {
         interno con todos los componentes de UI, actualmente dicho paquete
         contiene 41 componentes completamente agnósticos al framework de React
         que se utilice y que pueden ser implementado en nuevos desarrollos.
+      </p>
+      <Subtitle>Despliegue</Subtitle>
+      <p>
+        Anteriormente los despliegues eran copiar carpetas de un fichero a otro
+        y esperar que no hubiera ningún error, por lo tanto, el código que
+        recibían los usuarios eran los archivos fuente, código que aún mantenian
+        comentarios, sin compilar y sin ser minificado, que se traducía en
+        tiempos de carga innecesarios y que podía ser arreglado fácilmente.
+      </p>
+      <p>
+        Ahora se tiene un paso de compilación antes de llevar el código a
+        producción, donde podemos checar que no se tengan errores de tipo de
+        datos (que suelen ser las causas principales por las que una aplicación
+        puede fallar), además podemos eliminar comentarios y minificar el código
+        para que el usuario reciba solo lo necesario para que la aplicación
+        funcione.
+      </p>
+      <p>
+        Al usar node, el despliegue se remplazó por pm2, que nos permite
+        mantener un proceso de terminal en segundo plano, y que con un solo
+        comando «pm2 restart [service]» podemos reiniciar el servidor en caso de
+        alguna actualización o error con un downtime &lt; 2s
+      </p>
+      <Subtitle>Conclusión</Subtitle>
+      <p>
+        Esta fue mi última etapa en mi camino por Cruz Roja, por lo que me llena
+        de emoción y orgullo, pero también de nostalgia, ver hacia atrás
+        recordando todas las experiencias aprendidas y vividas durante esta
+        estancia aquí, experiencias que me definen ahora como persona y como
+        profesionista.
+      </p>
+      <p>
+        Además reforzó un pensamiento que siempre tengo presente al momento de
+        desarrollar software, creamos para los usuarios, y nuestros desarrollos
+        deberán estar centrados únicamente en mejorar su calidad de vida, si un
+        usuario no tiene ninguna fricción al usar nuestro producto es que
+        hicimos bien nuestro trabajo y un sistema con quejas constantes se
+        traduce en malos ingenieros.
+      </p>
+      <Quote author="Jony Ive, LoveFrom">
+        “Lo que hacemos da testimonio de quiénes somos. La gente percibe el
+        cuidado y percibe el descuido.”
+      </Quote>
+      <p>
+        Agradezco al equipo de Sistemas y a Cruz Roja Mexicana por abrirme las
+        puertas una vez más y confiar en mi, a mi equipo{" "}
+        <Link
+          className="underline italic"
+          href="https://github.com/Hugo-Sainz"
+          target="_blank"
+        >
+          @hugosainz
+        </Link>
+        ,{" "}
+        <Link
+          className="underline italic"
+          href="https://github.com/randy0227"
+          target="_blank"
+        >
+          @randy0227
+        </Link>{" "}
+        y{" "}
+        <strong className="italic">
+          @<Handwriting>D</Handwriting>
+        </strong>
+        , un grupo de excelentes ingenieros e ingenieras, sin ellos este hubiera
+        sido un trabajo imposible, y a todas aquellas personas que hicieron de
+        mi estancia una experiencia maravillosa, a aquellos que me hicieron
+        cambiar de punto de vista y me sacaron de mi zona de confort, siempre se
+        los agradeceré y los recordaré.
       </p>
     </div>
   );
